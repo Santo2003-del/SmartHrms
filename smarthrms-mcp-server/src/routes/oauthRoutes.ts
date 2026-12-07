@@ -36,7 +36,8 @@ function getOAuthMetadata(): OAuthMetadata {
       "client_secret_post",
       "client_secret_basic"
     ],
-    code_challenge_methods_supported: ["S256"]
+    code_challenge_methods_supported: ["S256"],
+    authorization_response_iss_parameter_supported: true
   };
 }
 
@@ -270,6 +271,8 @@ export function registerOAuthRoutes(app: FastifyInstance) {
       const redirectUrl = new URL(form.redirect_uri);
       redirectUrl.searchParams.set("code", authCode.code);
       if (form.state) redirectUrl.searchParams.set("state", form.state);
+      // RFC 9207: Gemini jaise strict OAuth clients issuer verification ke liye 'iss' check karte hain
+      redirectUrl.searchParams.set("iss", env.MCP_PUBLIC_URL);
 
       return reply.redirect(redirectUrl.toString());
     } catch (error) {
@@ -291,6 +294,7 @@ export function registerOAuthRoutes(app: FastifyInstance) {
   app.post("/oauth/token", async (request, reply) => {
     setCors(reply);
     const body = (request.body || {}) as Record<string, unknown>;
+    console.log(`[OAuth] Token request grant_type=${String(body.grant_type || "missing")}`);
 
     // Case A: refresh_token flow (Gemini/Claude renewal ke liye)
     if (body.grant_type === "refresh_token") {

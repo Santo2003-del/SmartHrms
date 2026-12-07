@@ -35,6 +35,14 @@ const app = createMcpFastifyApp({
   allowedOrigins: env.ALLOWED_ORIGINS
 });
 
+// Safe request/response logger (403/400/401/200 debug karne ke liye, bina koi secret ya query token print kiye)
+app.addHook("onResponse", (request, reply, done) => {
+  const pathOnly = request.url.split("?")[0];
+  const origin = request.headers.origin || "-";
+  console.log(`[HTTP] ${request.method} ${pathOnly} -> ${reply.statusCode} (origin=${origin})`);
+  done();
+});
+
 // OAuth 2.1 Discovery, Login, aur Token endpoints attach karein
 registerOAuthRoutes(app);
 
