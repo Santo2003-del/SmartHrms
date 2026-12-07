@@ -3,10 +3,6 @@
   "version": "0.1.0",
   "private": true,
   "dependencies": {
-    "@testing-library/dom": "^10.4.1",
-    "@testing-library/jest-dom": "^6.9.1",
-    "@testing-library/react": "^16.3.1",
-    "@testing-library/user-event": "^13.5.0",
     "axios": "^1.13.2",
     "face-api.js": "^0.22.2",
     "framer-motion": "^12.23.26",
@@ -15,8 +11,7 @@
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
     "react-icons": "^5.5.0",
-    "react-router-dom": "^6.30.2",
-    "react-scripts": "5.0.1",
+    "react-router-dom": "^7.18.7",
     "react-scroll": "^1.9.3",
     "react-toastify": "^11.0.5",
     "react-webcam": "^7.2.0",
@@ -51,6 +46,15 @@
     "autoprefixer": "^10.4.24",
     "eslint-webpack-plugin": "^5.0.3",
     "postcss": "^8.5.6",
+    "react-scripts": "5.0.1",
     "tailwindcss": "^4.1.18"
+  },
+  "overrides": {
+    "websocket-driver": "^0.8.3",
+    "serialize-javascript": "^7.1.5",
+    "postcss": "^8.5.6",
+    "underscore": "^1.13.8",
+    "nth-check": "^2.1.1",
+    "node-fetch": "^2.6.7"
   }
 }
