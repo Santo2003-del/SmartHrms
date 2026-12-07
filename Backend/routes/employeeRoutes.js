@@ -1,10 +1,10 @@
 const express = require('express');
 const router = express.Router();
 
-const { protect, requireSubscription } = require('../middleware/authMiddleware');
+const { protect, requireActiveUser, requireSubscription } = require('../middleware/authMiddleware');
 const employeeController = require('../controllers/employeeController');
 
-router.use(protect, requireSubscription);
+router.use(protect, requireActiveUser, requireSubscription);
 
 // ✅ NEW: latest profile for employee dashboard
 router.get('/me', employeeController.getMyProfile);

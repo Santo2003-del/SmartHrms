@@ -57,5 +57,6 @@ const TaskSchema = new mongoose.Schema(
 );
 
 TaskSchema.index({ companyId: 1, status: 1, createdAt: -1 });
+TaskSchema.index({ companyId: 1, assignedTo: 1, createdAt: -1 });
 
 module.exports = mongoose.model('Task', TaskSchema);

@@ -1,85 +1,61 @@
-import React from 'react';
-import { motion } from 'framer-motion';
-import { FaShieldAlt, FaLock, FaUserSecret, FaKey } from 'react-icons/fa';
+import React from "react";
+import { LuKey, LuLock, LuShieldCheck, LuUserCheck } from "react-icons/lu";
+import SeoHead from "../../components/Common/SeoHead";
 
 const PrivacyPolicy = () => {
-    const fadeInUp = {
-        hidden: { opacity: 0, y: 20 },
-        visible: { opacity: 1, y: 0, transition: { duration: 0.6 } }
-    };
-
-    return (
-        <div className="legal-wrapper" style={{ background: "#050505", color: "#ffffff", minHeight: "100vh", padding: "120px 0 80px", fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
-            <div className="container" style={{ maxWidth: "1000px", margin: "0 auto", padding: "0 20px" }}>
-
-                {/* Header */}
-                <motion.div initial="hidden" animate="visible" variants={fadeInUp} style={{ textAlign: "center", marginBottom: "60px" }}>
-                    <span style={{
-                        background: "rgba(0, 255, 157, 0.1)",
-                        color: "#00ff9d",
-                        padding: "8px 20px",
-                        borderRadius: "50px",
-                        fontWeight: "800",
-                        fontSize: "0.8rem",
-                        letterSpacing: "1px",
-                        border: "1px solid rgba(0, 255, 157, 0.2)"
-                    }}>
-                        SECURITY & COMPLIANCE
-                    </span>
-                    <h1 style={{ fontSize: "clamp(2.5rem, 5vw, 4rem)", fontWeight: "900", margin: "25px 0", color: "#ffffff" }}>
-                        Privacy <span style={{ color: "#00ff9d" }}>Policy</span>
-                    </h1>
-                    <p style={{ color: "#94a3b8", fontSize: "1.1rem" }}>Last updated: February 16, 2026</p>
-                </motion.div>
-
-                {/* Content Section */}
-                <motion.div initial="hidden" animate="visible" variants={fadeInUp} style={{ background: "#0a0a0a", padding: "50px", borderRadius: "30px", border: "1px solid #111" }}>
-                    <section style={{ marginBottom: "40px" }}>
-                        <h2 style={{ display: "flex", alignItems: "center", gap: "10px", color: "#00ff9d", fontSize: "1.5rem", marginBottom: "20px" }}>
-                            <FaShieldAlt /> 1. Information Collection
-                        </h2>
-                        <p style={{ color: "#94a3b8", lineHeight: "1.8", fontSize: "1.05rem" }}>
-                            We collect information to provide better services to all our users. This includes personal identification information (Name, Email, Phone number) and organizational data necessary for HR processing.
-                        </p>
-                    </section>
-
-                    <section style={{ marginBottom: "40px" }}>
-                        <h2 style={{ display: "flex", alignItems: "center", gap: "10px", color: "#00ff9d", fontSize: "1.5rem", marginBottom: "20px" }}>
-                            <FaLock /> 2. Data Usage & Security
-                        </h2>
-                        <p style={{ color: "#94a3b8", lineHeight: "1.8", fontSize: "1.05rem" }}>
-                            Your data is encrypted using AES-256 standards. We use facial descriptors (not photos) for biometric attendance, ensuring that your raw biometric data is never stored on our servers in a reversible format.
-                        </p>
-                    </section>
-
-                    <section style={{ marginBottom: "40px" }}>
-                        <h2 style={{ display: "flex", alignItems: "center", gap: "10px", color: "#00ff9d", fontSize: "1.5rem", marginBottom: "20px" }}>
-                            <FaUserSecret /> 3. Information Sharing
-                        </h2>
-                        <p style={{ color: "#94a3b8", lineHeight: "1.8", fontSize: "1.05rem" }}>
-                            We do not sell, trade, or otherwise transfer your personally identifiable information to outside parties. This does not include trusted third parties who assist us in operating our website or servicing you.
-                        </p>
-                    </section>
-
-                    <section>
-                        <h2 style={{ display: "flex", alignItems: "center", gap: "10px", color: "#00ff9d", fontSize: "1.5rem", marginBottom: "20px" }}>
-                            <FaKey /> 4. Your Rights
-                        </h2>
-                        <p style={{ color: "#94a3b8", lineHeight: "1.8", fontSize: "1.05rem" }}>
-                            Users have the right to request access to their personal data, request corrections, or request deletion of their account information at any time.
-                        </p>
-                    </section>
-                </motion.div>
-
-                {/* Footer Contact */}
-                <div style={{ textAlign: "center", marginTop: "60px" }}>
-                    <p style={{ color: "#94a3b8" }}>Questions about our Privacy Policy?</p>
-                    <a href="mailto:reportsinsider@gmail.com" style={{ color: "#00ff9d", fontWeight: "700", textDecoration: "none" }}>reportsinsider@gmail.com</a>
-                </div>
-
-            </div>
+  return (
+    <div style={{ background: "#FFF9F5", padding: "64px 0 84px" }}>
+      <SeoHead
+        title="Privacy Policy"
+        description="Read how SmartHrms collects, protects, and scopes organizational, employee, and attendance data."
+        path="/privacy-policy"
+      />
+      <div className="sh-container" style={{ maxWidth: 880 }}>
+        <div style={{ marginBottom: 32 }}>
+          <span className="sh-eyebrow">Security & Compliance</span>
+          <h1 className="sh-h1" style={{ marginTop: 12 }}>
+            Privacy <span className="sh-accent">Policy</span>
+          </h1>
+          <p style={{ color: "#64748B", marginTop: 8 }}>Last updated: December 2026</p>
         </div>
-    );
+
+        <div className="sh-card" style={{ padding: 34, display: "grid", gap: 28 }}>
+          {[
+            {
+              icon: LuShieldCheck,
+              title: "1. Information Collection",
+              text: "We collect only the organizational and personal identification details required for HR operations, attendance verification, leave processing, and payroll generation."
+            },
+            {
+              icon: LuLock,
+              title: "2. Security & Multi-Tenant Isolation",
+              text: "Account passwords are hashed with bcrypt, API sessions are authenticated via signed JWT tokens, and company records are scoped by companyId."
+            },
+            {
+              icon: LuUserCheck,
+              title: "3. Data Sharing",
+              text: "SmartHrms does not sell or rent organizational or employee records to third parties. Information is used strictly to deliver HRMS services requested by your organization."
+            },
+            {
+              icon: LuKey,
+              title: "4. Your Rights",
+              text: "Authorized administrators and users may request profile updates or account removal through their organization administrator or support channels."
+            }
+          ].map((sec) => {
+            const Icon = sec.icon;
+            return (
+              <section key={sec.title}>
+                <h2 className="sh-h3" style={{ display: "flex", alignItems: "center", gap: 10, color: "#172033" }}>
+                  <Icon size={18} color="#F4510B" /> {sec.title}
+                </h2>
+                <p style={{ color: "#64748B", margin: "8px 0 0", lineHeight: 1.7 }}>{sec.text}</p>
+              </section>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
 };
 
 export default PrivacyPolicy;

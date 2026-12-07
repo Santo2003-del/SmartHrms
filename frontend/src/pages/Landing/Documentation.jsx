@@ -1,190 +1,312 @@
-import React from 'react';
-import { motion } from 'framer-motion';
-import { Link } from 'react-router-dom';
+import React, { useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import {
-    FaBook, FaUserTie, FaUsers, FaBuilding, FaArrowRight,
-    FaCheckCircle, FaProjectDiagram, FaFingerprint, FaFileInvoiceDollar
-} from 'react-icons/fa';
+  LuArrowRight,
+  LuBookOpen,
+  LuCalendar,
+  LuFileSpreadsheet,
+  LuLayers,
+  LuScanFace,
+  LuSearch,
+  LuShieldCheck,
+  LuUsers
+} from "react-icons/lu";
+import SeoHead from "../../components/Common/SeoHead";
+import { DocsVisual } from "../../components/Landing/VisualShowcase";
+
+const DOC_GUIDES = [
+  {
+    id: "getting-started",
+    icon: LuBookOpen,
+    title: "Getting Started",
+    summary: "Provisioning a CompanyAdmin workspace and setting baseline office configuration.",
+    bullets: [
+      "Submit an organization inquiry via Partner With Us (/partner-with-us) with plan, company address, and contact details.",
+      "Once approved by SuperAdmin, sign in through the Company Owner portal (/company-login).",
+      "Configure office timing (startTime, endTime, IANA timeZone), company logo, and salary slip settings."
+    ]
+  },
+  {
+    id: "employee-onboarding",
+    icon: LuUsers,
+    title: "Employee Onboarding",
+    summary: "Registering staff, approving accounts, and assigning structured onboarding checklists.",
+    bullets: [
+      "Employees select their approved company at /register, upload a profile photo, and enroll facial descriptors.",
+      "HR Admins review Pending employees inside /hr/dashboard and activate them into the Employee directory.",
+      "Reusable templates under Onboarding (/hr/onboarding/templates) can be assigned directly to new joiners."
+    ]
+  },
+  {
+    id: "attendance",
+    icon: LuScanFace,
+    title: "Attendance & Biometrics",
+    summary: "Daily check-in, break tracking, face descriptor verification, and work reports.",
+    bullets: [
+      "Employees punch in from /employee/dashboard with morning plans and optional face verification per company policy.",
+      "Breaks can be toggled cleanly via Start Break / End Break and auto-deducted from net work hours on punch-out.",
+      "HR Admins inspect attendance logs and add manual attendance entries when authorized."
+    ]
+  },
+  {
+    id: "payroll",
+    icon: LuFileSpreadsheet,
+    title: "Payroll & Expenditure",
+    summary: "Attendance-linked salary calculation, statutory deductions, and PDF payslips.",
+    bullets: [
+      "Company Owners configure PF, PT, TDS toggles, address, CIN/GSTIN, and signatory inside Company Settings.",
+      "HR Admins calculate monthly salaries per employee factoring full days, half days, and unpaid leave days.",
+      "Custom monthly expenses can be logged and exported alongside salary data from Company Expenditure."
+    ]
+  },
+  {
+    id: "leaves",
+    icon: LuCalendar,
+    title: "Leave & WFH Management",
+    summary: "Submitting and reviewing Paid, Unpaid, Sick, Casual, and WFH requests.",
+    bullets: [
+      "Employees apply for dates and leave categories under /employee/leaves or submit WFH requests.",
+      "HR Admins approve or reject pending requests with review reasons inside the Leaves tab."
+    ]
+  },
+  {
+    id: "admin-guides",
+    icon: LuShieldCheck,
+    title: "Admin & Multi-Tenant Roles",
+    summary: "Understanding SuperAdmin, CompanyAdmin, HR Admin, and Employee access boundaries.",
+    bullets: [
+      "SuperAdmin oversees platform inquiries, company activation/expiry, and HR limit approvals.",
+      "CompanyAdmin manages HR seats, organization branding, payroll configuration, and expenses.",
+      "HR Admin manages employees, hiring pipelines (/careers), interviews, tasks, attendance, and payslips."
+    ]
+  },
+  {
+    id: "integrations",
+    icon: LuLayers,
+    title: "Integrations & AI MCP",
+    summary: "Connecting read-only HR overview tools securely using OAuth 2.1 + PKCE.",
+    bullets: [
+      "SmartHRMS provides a separate MCP bridge server using existing /api/auth/login and /api/company/* endpoints.",
+      "Authorized Admin and CompanyAdmin sessions remain strictly isolated by each signed-in user's JWT."
+    ]
+  }
+];
 
 const Documentation = () => {
-    const fadeInUp = {
-        hidden: { opacity: 0, y: 30 },
-        visible: { opacity: 1, y: 0, transition: { duration: 0.6 } }
-    };
+  const [query, setQuery] = useState("");
+  const [selectedId, setSelectedId] = useState("getting-started");
 
-    const sections = [
-        {
-            icon: FaBuilding,
-            title: "Company Administrator",
-            subtitle: "Global System Configuration",
-            color: "#00ff9d",
-            description: "The Company Admin is the top-level authority who sets up the organizational foundation.",
-            steps: [
-                "Organizational Setup: Define branches, departments, and hierarchies.",
-                "Policy Configuration: Set global leave, attendance, and payroll rules.",
-                "Security & Access: Manage HR access levels and biometric encryption settings.",
-                "Inquiry Tracking: Monitor systemic growth and platform utilization."
-            ]
-        },
-        {
-            icon: FaUserTie,
-            title: "HR Specialist",
-            subtitle: "Lifecycle & Operations Management",
-            color: "#00c6ff",
-            description: "HR Admins manage the daily heartbeat of the workforce through our intelligent modules.",
-            steps: [
-                "Recruitment: Post jobs, track candidates, and schedule AI-facilitated interviews.",
-                "Onboarding: Deploy automated onboarding templates and document collection.",
-                "Performance Tracking: Monitor real-time KPIs and attendance logs.",
-                "Payroll Processing: Generate smart payslips based on automated attendance data."
-            ]
-        },
-        {
-            icon: FaUsers,
-            title: "Employee",
-            subtitle: "Engagement & Self-Service",
-            color: "#ff00ff",
-            description: "Employees interact with a simplified, biometric-first portal designed for productivity.",
-            steps: [
-                "AI Attendance: Clock-in/out via Face AI or Mobile Geofencing.",
-                "Task Management: View and update daily assignments and project deadlines.",
-                "Self-Service: Request leaves, view payslips, and update digital profiles.",
-                "Career Growth: Access internal job postings and skill development paths."
-            ]
-        }
-    ];
-
-    return (
-        <div className="docs-wrapper" style={{ background: "#050505", color: "#ffffff", minHeight: "100vh", padding: "120px 0 80px", fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
-            <div className="container" style={{ maxWidth: "1200px", margin: "0 auto", padding: "0 20px" }}>
-
-                {/* Hero Header */}
-                <motion.div initial="hidden" animate="visible" variants={fadeInUp} style={{ textAlign: "center", marginBottom: "80px" }}>
-                    <span style={{
-                        background: "rgba(0, 255, 157, 0.1)",
-                        color: "#00ff9d",
-                        padding: "8px 20px",
-                        borderRadius: "50px",
-                        fontWeight: "800",
-                        fontSize: "0.8rem",
-                        letterSpacing: "1px",
-                        border: "1px solid rgba(0, 255, 157, 0.2)"
-                    }}>
-                        PLATFORM GUIDE
-                    </span>
-                    <h1 style={{ fontSize: "clamp(2.5rem, 5vw, 4rem)", fontWeight: "900", margin: "25px 0", color: "#ffffff", lineHeight: "1.1" }}>
-                        Understanding the <span style={{ color: "#00ff9d" }}>System Flow</span>
-                    </h1>
-                    <p style={{ color: "#94a3b8", fontSize: "1.2rem", maxWidth: "800px", margin: "0 auto", lineHeight: "1.7" }}>
-                        Explore how SmartHrms synchronizes Company, HR, and Employee operations into one intelligent, biometric-driven ecosystem.
-                    </p>
-                </motion.div>
-
-                {/* Role-Based Documentation Tracks */}
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(350px, 1fr))", gap: "30px", marginBottom: "100px" }}>
-                    {sections.map((section, idx) => (
-                        <motion.div
-                            key={idx}
-                            initial="hidden"
-                            whileInView="visible"
-                            viewport={{ once: true }}
-                            variants={fadeInUp}
-                            whileHover={{ y: -10 }}
-                            style={{
-                                background: "#0a0a0a",
-                                padding: "50px 40px",
-                                borderRadius: "30px",
-                                border: `1px solid rgba(255,255,255,0.05)`,
-                                position: "relative",
-                                overflow: "hidden"
-                            }}
-                        >
-                            <div style={{ position: "absolute", top: 0, right: 0, width: "150px", height: "150px", background: `${section.color}05`, borderRadius: "50%", filter: "blur(40px)", transform: "translate(30%, -30%)" }} />
-
-                            <div style={{ width: "64px", height: "64px", borderRadius: "16px", background: `${section.color}15`, display: "flex", alignItems: "center", justifyContent: "center", color: section.color, fontSize: "1.8rem", marginBottom: "30px", border: `1px solid ${section.color}30` }}>
-                                <section.icon />
-                            </div>
-
-                            <h3 style={{ fontSize: "1.8rem", fontWeight: "800", marginBottom: "10px", color: "#ffffff" }}>{section.title}</h3>
-                            <h4 style={{ fontSize: "0.9rem", color: section.color, textTransform: "uppercase", letterSpacing: "1px", marginBottom: "25px", fontWeight: "700" }}>{section.subtitle}</h4>
-
-                            <p style={{ color: "#94a3b8", lineHeight: "1.6", marginBottom: "30px" }}>{section.description}</p>
-
-                            <div style={{ display: "flex", flexDirection: "column", gap: "15px" }}>
-                                {section.steps.map((step, sIdx) => (
-                                    <div key={sIdx} style={{ display: "flex", gap: "12px", color: "#e2e8f0", fontSize: "0.95rem" }}>
-                                        <FaCheckCircle style={{ color: section.color, marginTop: "4px", flexShrink: 0 }} />
-                                        <span>{step}</span>
-                                    </div>
-                                ))}
-                            </div>
-                        </motion.div>
-                    ))}
-                </div>
-
-                {/* System Flow Diagram Section */}
-                <motion.div
-                    initial={{ opacity: 0 }}
-                    whileInView={{ opacity: 1 }}
-                    viewport={{ once: true }}
-                    style={{
-                        background: "linear-gradient(135deg, #111, #050505)",
-                        padding: "80px",
-                        borderRadius: "40px",
-                        border: "1px solid #222",
-                        textAlign: "center"
-                    }}
-                >
-                    <FaProjectDiagram style={{ fontSize: "3rem", color: "#00ff9d", marginBottom: "30px" }} />
-                    <h2 style={{ fontSize: "2.5rem", fontWeight: "800", marginBottom: "30px" }}>The Unified <span style={{ color: "#00ff9d" }}>Workforce Flow</span></h2>
-
-                    <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: "40px", flexWrap: "wrap", marginTop: "50px" }}>
-                        <div style={{ textAlign: "center", maxWidth: "200px" }}>
-                            <div style={{ fontSize: "2rem", color: "#ffffff", marginBottom: "15px" }}>01</div>
-                            <h5 style={{ fontWeight: "700", marginBottom: "10px" }}>Initial Setup</h5>
-                            <p style={{ fontSize: "0.85rem", color: "#94a3b8" }}>Company Admin configures hierarchy and rules.</p>
-                        </div>
-                        <FaArrowRight style={{ color: "#333", fontSize: "1.5rem" }} />
-                        <div style={{ textAlign: "center", maxWidth: "200px" }}>
-                            <div style={{ fontSize: "2rem", color: "#ffffff", marginBottom: "15px" }}>02</div>
-                            <h5 style={{ fontWeight: "700", marginBottom: "10px" }}>HR Management</h5>
-                            <p style={{ fontSize: "0.85rem", color: "#94a3b8" }}>HR starts onboarding and daily ops.</p>
-                        </div>
-                        <FaArrowRight style={{ color: "#333", fontSize: "1.5rem" }} />
-                        <div style={{ textAlign: "center", maxWidth: "200px" }}>
-                            <div style={{ fontSize: "2rem", color: "#ffffff", marginBottom: "15px" }}>03</div>
-                            <h5 style={{ fontWeight: "700", marginBottom: "10px" }}>Employee Sync</h5>
-                            <p style={{ fontSize: "0.85rem", color: "#94a3b8" }}>Team logs attendance and tracks tasks.</p>
-                        </div>
-                        <FaArrowRight style={{ color: "#333", fontSize: "1.5rem" }} />
-                        <div style={{ textAlign: "center", maxWidth: "200px" }}>
-                            <div style={{ fontSize: "2rem", color: "#ffffff", marginBottom: "15px" }}>04</div>
-                            <h5 style={{ fontWeight: "700", marginBottom: "10px" }}>Intelligent Reports</h5>
-                            <p style={{ fontSize: "0.85rem", color: "#94a3b8" }}>System generates AI-driven analytics.</p>
-                        </div>
-                    </div>
-                </motion.div>
-
-                {/* CTA Section */}
-                <div style={{ textAlign: "center", marginTop: "100px" }}>
-                    <h3 style={{ fontSize: "1.8rem", fontWeight: "800", marginBottom: "20px" }}>Need more help?</h3>
-                    <p style={{ color: "#94a3b8", marginBottom: "40px" }}>Our documentation is constantly updated. Contact us if you have specific questions.</p>
-                    <Link to="/contact" style={{
-                        background: "#00ff9d",
-                        padding: "15px 40px",
-                        borderRadius: "50px",
-                        color: "#000",
-                        fontWeight: "800",
-                        textDecoration: "none",
-                        display: "inline-block"
-                    }}>
-                        Get In Touch
-                    </Link>
-                </div>
-
-            </div>
-        </div>
+  const filteredGuides = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return DOC_GUIDES;
+    return DOC_GUIDES.filter(
+      (g) =>
+        g.title.toLowerCase().includes(q) ||
+        g.summary.toLowerCase().includes(q) ||
+        g.bullets.some((b) => b.toLowerCase().includes(q))
     );
+  }, [query]);
+
+  const activeGuide = filteredGuides.find((g) => g.id === selectedId) || filteredGuides[0] || null;
+
+  return (
+    <div style={{ background: "#FFFFFF" }}>
+      <SeoHead
+        title="Documentation Portal"
+        description="Operational guides for SmartHrms setup, employee onboarding, biometric attendance, payroll PDF generation, leave workflows, and role permissions."
+        path="/documentation"
+      />
+
+      <section className="sh-section-alt" style={{ paddingBottom: 48 }}>
+        <div className="sh-container sh-doc-hero">
+          <div>
+            <span className="sh-eyebrow">Documentation</span>
+            <h1 className="sh-h1" style={{ marginTop: 14 }}>
+              SmartHrms <span className="sh-accent">Documentation</span>
+            </h1>
+            <p className="sh-lead" style={{ margin: "14px 0 22px" }}>
+              Practical guides for Company Owners, HR Admins, and Employees using SmartHrms.
+            </p>
+            <div style={{ position: "relative", maxWidth: 460 }}>
+              <LuSearch size={18} color="#64748B" style={{ position: "absolute", left: 14, top: "50%", transform: "translateY(-50%)" }} />
+              <input
+                type="search"
+                aria-label="Search documentation"
+                placeholder="Search documentation topics..."
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                className="sh-input"
+                style={{ paddingLeft: 42 }}
+              />
+            </div>
+          </div>
+          <DocsVisual />
+        </div>
+      </section>
+
+      <section className="sh-section">
+        <div className="sh-container sh-doc-layout">
+          <aside aria-label="Documentation topics" className="sh-doc-sidebar sh-card">
+            <div style={{ fontSize: 12, fontWeight: 800, color: "#64748B", textTransform: "uppercase", letterSpacing: "0.06em", padding: "8px 12px" }}>
+              Topics
+            </div>
+            {filteredGuides.map((g) => {
+              const Icon = g.icon;
+              const isSelected = activeGuide?.id === g.id;
+              return (
+                <button
+                  key={g.id}
+                  type="button"
+                  onClick={() => setSelectedId(g.id)}
+                  style={{
+                    width: "100%",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 10,
+                    padding: "11px 12px",
+                    borderRadius: 10,
+                    border: "none",
+                    background: isSelected ? "#FFF1E8" : "transparent",
+                    color: isSelected ? "#F4510B" : "#172033",
+                    fontWeight: isSelected ? 700 : 600,
+                    fontSize: "0.92rem",
+                    textAlign: "left",
+                    cursor: "pointer",
+                    fontFamily: "inherit"
+                  }}
+                >
+                  <Icon size={16} style={{ flexShrink: 0 }} />
+                  <span>{g.title}</span>
+                </button>
+              );
+            })}
+          </aside>
+
+          <div>
+            {activeGuide ? (
+              <div className="sh-card" style={{ padding: 32 }}>
+                <div style={{ display: "inline-flex", alignItems: "center", gap: 8, color: "#F4510B", fontWeight: 700, fontSize: 13 }}>
+                  <activeGuide.icon size={16} /> SmartHrms Guide
+                </div>
+                <h2 className="sh-h2" style={{ marginTop: 10 }}>{activeGuide.title}</h2>
+                <p className="sh-lead" style={{ margin: "10px 0 24px" }}>{activeGuide.summary}</p>
+                <div style={{ display: "grid", gap: 14 }}>
+                  {activeGuide.bullets.map((step, idx) => (
+                    <div
+                      key={step}
+                      style={{
+                        display: "flex",
+                        gap: 14,
+                        padding: 16,
+                        borderRadius: 12,
+                        background: "#FFF9F5",
+                        border: "1px solid #EAE5E0"
+                      }}
+                    >
+                      <span
+                        style={{
+                          width: 26,
+                          height: 26,
+                          borderRadius: "50%",
+                          background: "#F4510B",
+                          color: "#FFFFFF",
+                          fontSize: 12,
+                          fontWeight: 800,
+                          display: "grid",
+                          placeItems: "center",
+                          flexShrink: 0
+                        }}
+                      >
+                        {idx + 1}
+                      </span>
+                      <span style={{ fontSize: "0.95rem", color: "#172033" }}>{step}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <div className="sh-card" style={{ padding: 32, color: "#64748B" }}>
+                No documentation guides matched "{query}".
+              </div>
+            )}
+
+            <div className="sh-doc-cards" style={{ marginTop: 28 }}>
+              {DOC_GUIDES.map((g) => {
+                const Icon = g.icon;
+                return (
+                  <button
+                    key={g.id}
+                    type="button"
+                    onClick={() => setSelectedId(g.id)}
+                    className="sh-card-interactive"
+                    style={{ padding: 18, textAlign: "left", cursor: "pointer", fontFamily: "inherit" }}
+                  >
+                    <Icon size={18} color="#F4510B" />
+                    <div style={{ fontWeight: 700, color: "#172033", marginTop: 8, fontSize: "0.95rem" }}>{g.title}</div>
+                    <div style={{ fontSize: "0.84rem", color: "#64748B", marginTop: 4 }}>{g.summary}</div>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div style={{ marginTop: 28, display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
+              <span style={{ color: "#64748B", fontSize: "0.92rem" }}>Still have a specific technical question?</span>
+              <Link to="/contact" className="sh-btn-secondary">
+                Visit Support Center <LuArrowRight size={15} />
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <style>{`
+        .sh-doc-hero {
+          display: grid;
+          grid-template-columns: 1.15fr 0.85fr;
+          gap: 36px;
+          align-items: center;
+        }
+        .sh-doc-layout {
+          display: grid;
+          grid-template-columns: 270px 1fr;
+          gap: 28px;
+          align-items: start;
+        }
+        .sh-doc-sidebar {
+          padding: 12px;
+          position: sticky;
+          top: 90px;
+          display: grid;
+          gap: 4px;
+        }
+        .sh-doc-cards {
+          display: grid;
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 14px;
+        }
+        .sh-input {
+          width: 100%;
+          padding: 11px 14px;
+          border-radius: 10px;
+          border: 1px solid #EAE5E0;
+          background: #FFFFFF;
+          font-family: inherit;
+          font-size: 0.94rem;
+          color: #172033;
+        }
+        @media (max-width: 900px) {
+          .sh-doc-hero,
+          .sh-doc-layout,
+          .sh-doc-cards {
+            grid-template-columns: 1fr;
+          }
+          .sh-doc-sidebar {
+            position: static;
+          }
+        }
+      `}</style>
+    </div>
+  );
 };
 
 export default Documentation;

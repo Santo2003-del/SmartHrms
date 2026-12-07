@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import API from "../../services/api";
+import API, { downloadFile } from "../../services/api";
 import { toast } from "react-toastify";
 import { FaEnvelope, FaPhone, FaFilePdf, FaSearch, FaBriefcase, FaMoneyBillWave, FaChevronLeft, FaChevronRight } from "react-icons/fa";
 import { useClientPagination } from "../../utils/useClientPagination";
@@ -26,8 +26,10 @@ const Candidates = () => {
   };
 
   const handleDownloadResume = (c) => {
-    if (c.resumeFile?.url) {
-      window.open(`http://localhost:5000/${c.resumeFile.url}`, "_blank");
+    if (c.applicationId && c.resumeFile?.url) {
+      downloadFile(`/recruitment/resume/${c.applicationId}`, c.resumeFile?.name || "resume.pdf");
+    } else if (c.resumeFile?.url) {
+      toast.error("Please open candidate profile from Applications to download securely.");
     } else {
       toast.error("No resume uploaded");
     }

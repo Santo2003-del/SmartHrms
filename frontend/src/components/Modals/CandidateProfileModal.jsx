@@ -12,7 +12,7 @@ import {
   FaCalendarAlt,
   FaCircle,
 } from "react-icons/fa";
-import API from "../../services/api";
+import { downloadFile } from "../../services/api";
 
 const CandidateProfileModal = ({ app, onClose }) => {
   if (!app) return null;
@@ -33,17 +33,8 @@ const CandidateProfileModal = ({ app, onClose }) => {
     });
   };
 
-  const getFileBaseUrl = () => {
-    const base = (API?.defaults?.baseURL || "").replace(/\/+$/, "");
-    return base.replace(/\/api$/i, "");
-  };
-
-  const buildFileUrl = (relPath) => {
-    if (!relPath) return "";
-    const root = getFileBaseUrl();
-    const clean = String(relPath).replace(/^\/+/, "");
-    return `${root}/${clean}`;
-  };
+  const resumePath = c?.resumeFile?.url || "";
+  const resumeName = c?.resumeFile?.name || "resume.pdf";
 
   const fmtDate = (d) => {
     if (!d) return "-";
@@ -58,7 +49,6 @@ const CandidateProfileModal = ({ app, onClose }) => {
 
   const c = getCandidate(app);
   const trackId = getTrackId(app);
-  const resumeUrl = buildFileUrl(c?.resumeFile?.url);
 
   const stageColors = {
     Applied: "blue",
@@ -157,10 +147,14 @@ const CandidateProfileModal = ({ app, onClose }) => {
                 </div>
 
                 <div className="action-area">
-                  {resumeUrl ? (
-                    <a href={resumeUrl} target="_blank" rel="noreferrer" className="btn-resume">
+                  {resumePath && app?._id ? (
+                    <button
+                      type="button"
+                      onClick={() => downloadFile(`/recruitment/resume/${app._id}`, resumeName)}
+                      className="btn-resume"
+                    >
                       <FaFilePdf /> View Resume
-                    </a>
+                    </button>
                   ) : (
                     <div className="no-doc">No Resume Available</div>
                   )}

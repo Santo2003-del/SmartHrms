@@ -263,11 +263,15 @@ const getAllLeaves = async (req, res) => {
 
     const query = {};
     if (req.user.role !== 'SuperAdmin') query.companyId = req.user.companyId;
-    if (req.query.status) query.status = req.query.status;
+    if (typeof req.query.status === 'string' && req.query.status.trim() && !req.query.status.trim().startsWith('$')) {
+      query.status = req.query.status.trim();
+    }
 
     const leaves = await Leave.find(query)
       .populate('userId', 'name designation profileImage email')
-      .sort({ createdAt: -1 });
+      .sort({ createdAt: -1 })
+      .limit(500)
+      .lean();
 
     return res.json(leaves);
   } catch (err) {

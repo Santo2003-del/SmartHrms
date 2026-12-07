@@ -1,0 +1,219 @@
+/* SmartHrms Enterprise Design System Tokens & Scoped Public Utilities */
+:root {
+  --sh-primary: #F4510B;
+  --sh-primary-hover: #D94306;
+  --sh-secondary: #FF7A32;
+  --sh-soft: #FFF1E8;
+  --sh-bg: #FFFFFF;
+  --sh-bg-alt: #FFF9F5;
+  --sh-surface: #FFFFFF;
+  --sh-surface-muted: #F8FAFC;
+  --sh-text: #172033;
+  --sh-text-secondary: #64748B;
+  --sh-border: #EAE5E0;
+  --sh-success: #059669;
+  --sh-error: #DC2626;
+  --sh-info: #2563EB;
+  --sh-font: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --sh-shadow-sm: 0 1px 3px rgba(23, 32, 51, 0.05), 0 1px 2px rgba(23, 32, 51, 0.03);
+  --sh-shadow-md: 0 10px 30px -8px rgba(23, 32, 51, 0.08), 0 4px 10px -4px rgba(244, 81, 11, 0.06);
+  --sh-shadow-lg: 0 24px 50px -12px rgba(23, 32, 51, 0.12);
+  --sh-radius-sm: 8px;
+  --sh-radius-md: 12px;
+  --sh-radius-lg: 18px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  font-size: 16px;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  font-family: var(--sh-font);
+  background-color: var(--sh-bg);
+  color: var(--sh-text);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+img {
+  max-width: 100%;
+  display: block;
+}
+
+a {
+  color: inherit;
+}
+
+.sh-container {
+  width: 100%;
+  max-width: 1240px;
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: 24px;
+  padding-right: 24px;
+}
+
+.sh-section {
+  padding: 84px 0;
+}
+
+.sh-section-alt {
+  padding: 84px 0;
+  background-color: var(--sh-bg-alt);
+  border-top: 1px solid var(--sh-border);
+  border-bottom: 1px solid var(--sh-border);
+}
+
+.sh-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--sh-soft);
+  color: var(--sh-primary);
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  border: 1px solid rgba(244, 81, 11, 0.16);
+}
+
+.sh-h1 {
+  font-size: clamp(2.25rem, 4.3vw, 3.65rem);
+  line-height: 1.08;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--sh-text);
+  margin: 0;
+}
+
+.sh-h2 {
+  font-size: clamp(1.75rem, 3vw, 2.5rem);
+  line-height: 1.15;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  color: var(--sh-text);
+  margin: 0;
+}
+
+.sh-h3 {
+  font-size: 1.2rem;
+  line-height: 1.3;
+  font-weight: 700;
+  color: var(--sh-text);
+  margin: 0;
+}
+
+.sh-lead {
+  font-size: 1.08rem;
+  line-height: 1.65;
+  color: var(--sh-text-secondary);
+}
+
+.sh-accent {
+  color: var(--sh-primary);
+}
+
+.sh-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: var(--sh-primary);
+  color: #ffffff;
+  border: 1px solid var(--sh-primary);
+  border-radius: 10px;
+  padding: 12px 22px;
+  font-family: var(--sh-font);
+  font-size: 0.95rem;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+  box-shadow: 0 4px 12px rgba(244, 81, 11, 0.22);
+}
+
+.sh-btn-primary:hover {
+  background: var(--sh-primary-hover);
+  border-color: var(--sh-primary-hover);
+  transform: translateY(-1px);
+}
+
+.sh-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: #ffffff;
+  color: var(--sh-text);
+  border: 1px solid var(--sh-border);
+  border-radius: 10px;
+  padding: 12px 22px;
+  font-family: var(--sh-font);
+  font-size: 0.95rem;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  transition: border-color 0.18s ease, color 0.18s ease, background 0.18s ease;
+}
+
+.sh-btn-secondary:hover {
+  border-color: var(--sh-primary);
+  color: var(--sh-primary);
+  background: var(--sh-soft);
+}
+
+.sh-card {
+  background: #ffffff;
+  border: 1px solid var(--sh-border);
+  border-radius: var(--sh-radius-lg);
+  box-shadow: var(--sh-shadow-sm);
+}
+
+.sh-card-interactive {
+  background: #ffffff;
+  border: 1px solid var(--sh-border);
+  border-radius: var(--sh-radius-lg);
+  box-shadow: var(--sh-shadow-sm);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.sh-card-interactive:hover {
+  transform: translateY(-3px);
+  border-color: rgba(244, 81, 11, 0.35);
+  box-shadow: var(--sh-shadow-md);
+}
+
+/* Focus accessibility (WCAG 2.2 AA) */
+:focus-visible {
+  outline: 2px solid var(--sh-primary);
+  outline-offset: 2px;
+}
+
+/* Dashboard brand accent helper (applied strictly inside role portals) */
+.sh-portal-accent {
+  --primary: #F4510B;
+  --primary-hover: #D94306;
+}
+
+@media (max-width: 768px) {
+  .sh-container {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+  .sh-section,
+  .sh-section-alt {
+    padding: 56px 0;
+  }
+}

@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import API, { getSupportTickets, updateSupportTicketStatus } from '../../services/api';
 import { toast } from 'react-toastify';
-import SuperAdminLayout from './SuperAdminLayout';
 import {
     FaSearch, FaFilter, FaSync,
     FaEnvelope, FaUser, FaBuilding, FaCheckCircle, FaSpinner, FaCircle
@@ -60,7 +59,14 @@ const SupportTicketManagement = () => {
     };
 
     return (
-        <SuperAdminLayout title="Customer Reports">
+        <div className="sa-content">
+            <div className="sa-page-head">
+                <div>
+                    <h2>Customer Support Hub</h2>
+                    <p>Track and resolve partner and client support tickets</p>
+                </div>
+            </div>
+
             <div className="sa-card">
                 {/* CONTROLS */}
                 <div style={{ display: 'flex', gap: '16px', marginBottom: '24px', flexWrap: 'wrap' }}>
@@ -144,7 +150,7 @@ const SupportTicketManagement = () => {
                     )}
                 </div>
             </div>
-        </SuperAdminLayout>
+        </div>
     );
 };
 

@@ -8,6 +8,9 @@ const Leave = require('../models/Leave');
 const Holiday = require('../models/Holiday');
 const Task = require('../models/Task');
 const sendEmail = require('../utils/sendEmail');
+const { generateSecurePassword, cleanScalar } = require('../utils/securityHelpers');
+const { getPlanDurationDays, computeExpiryDate } = require('../utils/subscriptionHelper');
+const { invalidateCompanyCache } = require('../middleware/authMiddleware');
 
 const isSuperAdmin = (req) => req?.user?.role === 'SuperAdmin';
 
@@ -44,7 +47,7 @@ const getDashboardData = async (req, res) => {
     const companyFilter = includeInactive ? {} : { status: { $ne: 'Inactive' } };
 
     const [inquiries, companies] = await Promise.all([
-      Inquiry.find().sort({ createdAt: -1 }).lean(),
+      Inquiry.find().select('-password').sort({ createdAt: -1 }).lean(),
       Company.find(companyFilter).sort({ createdAt: -1 }).lean()
     ]);
 
@@ -61,9 +64,10 @@ const getAllInquiries = async (req, res) => {
     if (!isSuperAdmin(req)) return res.status(403).json({ message: "SuperAdmin only" });
 
     const q = {};
-    if (req.query.status) q.status = req.query.status;
+    const safeStatus = cleanScalar(req.query.status, 60);
+    if (safeStatus) q.status = safeStatus;
 
-    const inquiries = await Inquiry.find(q).sort({ createdAt: -1 }).lean();
+    const inquiries = await Inquiry.find(q).select('-password').sort({ createdAt: -1 }).lean();
     res.json(inquiries);
   } catch (e) {
     console.error("getAllInquiries error:", e);
@@ -76,7 +80,16 @@ const updateInquiry = async (req, res) => {
   try {
     if (!isSuperAdmin(req)) return res.status(403).json({ message: "SuperAdmin only" });
 
-    const updates = { ...(req.body || {}) };
+    const body = req.body || {};
+    const allowedKeys = [
+      'companyName', 'contactPerson', 'email', 'mobile', 'address',
+      'city', 'state', 'industryType', 'employeeCount', 'website', 'gstin',
+      'lat', 'lng', 'radius', 'officeTiming', 'plan', 'notes', 'status'
+    ];
+    const updates = {};
+    for (const k of allowedKeys) {
+      if (k in body) updates[k] = body[k];
+    }
 
     // sanitize lat/lng/radius if sent
     if (updates.lat != null) updates.lat = toNum(updates.lat, updates.lat);
@@ -92,10 +105,7 @@ const updateInquiry = async (req, res) => {
       updates.officeTiming = safeJsonParse(updates.officeTiming, undefined);
     }
 
-    // do not allow changing companyId from update API
-    delete updates.companyId;
-
-    await Inquiry.findByIdAndUpdate(req.params.id, updates, { new: true });
+    await Inquiry.findByIdAndUpdate(req.params.id, { $set: updates }, { new: true });
     res.json({ message: "Inquiry Updated ✅" });
   } catch (e) {
     console.error("updateInquiry error:", e);
@@ -174,6 +184,11 @@ const approveInquiry = async (req, res) => {
     const radius = Number.isFinite(Number(inquiry.radius)) ? Number(inquiry.radius) : 3000;
     const officeTiming = inquiry.officeTiming ? inquiry.officeTiming : undefined;
 
+    const chosenPlan = clampStr(inquiry.plan || "Free Trial", 60);
+    const { start: subStart, expiry: subExpiry } = computeExpiryDate(
+      getPlanDurationDays(chosenPlan, req.body?.durationDays)
+    );
+
     const companyPayload = {
       name: clampStr(inquiry.companyName, 120),
       email,
@@ -185,10 +200,15 @@ const approveInquiry = async (req, res) => {
       },
       officeTiming,
       status: "Active",
+      subscriptionPlan: chosenPlan,
+      subscriptionStatus: "Active",
+      subscriptionStart: subStart,
+      subscriptionExpiry: subExpiry,
+      paymentStatus: chosenPlan === "Free Trial" ? "None" : "Verified"
     };
 
-    // Generate a secure random password if partner did not submit one with the inquiry
-    const generatedPassword = inquiry.password ? null : Math.random().toString(36).slice(-8) + Math.floor(10 + Math.random() * 90);
+    // Generate a cryptographically secure random password if partner did not submit one with the inquiry
+    const generatedPassword = inquiry.password ? null : generateSecurePassword(14);
 
     const ownerPayload = {
       name: clampStr(inquiry.contactPerson || inquiry.companyName, 120),
@@ -209,14 +229,15 @@ const approveInquiry = async (req, res) => {
       const companyDoc = await Company.create(companyPayload);
       ownerPayload.companyId = companyDoc._id;
 
-      // Use constructor + save to ensure _isPasswordAlreadyHashed is preserved
+      // Preserve pre-hashed flag ONLY when inquiry actually stored a hashed password
       const owner = new User(ownerPayload);
-      owner._isPasswordAlreadyHashed = true;
+      owner._isPasswordAlreadyHashed = Boolean(inquiry.password);
       await owner.save();
 
       console.log("APPROVE_INQUIRY: Company and Owner created.");
       inquiry.status = "Approved";
       inquiry.companyId = companyDoc._id;
+      inquiry.password = undefined;
       await inquiry.save();
 
       return companyDoc;
@@ -233,11 +254,12 @@ const approveInquiry = async (req, res) => {
 
         ownerPayload.companyId = createdCompany._id;
         const owner = new User(ownerPayload);
-        owner._isPasswordAlreadyHashed = true;
+        owner._isPasswordAlreadyHashed = Boolean(inquiry.password);
         await owner.save({ session });
 
         inquiry.status = "Approved";
         inquiry.companyId = createdCompany._id;
+        inquiry.password = undefined;
         await inquiry.save({ session });
 
         await session.commitTransaction();
@@ -317,7 +339,7 @@ const createCompanyDirectly = async (req, res) => {
   try {
     if (!isSuperAdmin(req)) return res.status(403).json({ message: "SuperAdmin only" });
 
-    const { companyName, contactPerson, email, mobile, password, address } = req.body || {};
+    const { companyName, contactPerson, email, mobile, password, address, plan, durationDays } = req.body || {};
     if (!companyName || !email || !password) {
       return res.status(400).json({ message: "Company Name, Email, and Password are required." });
     }
@@ -333,6 +355,11 @@ const createCompanyDirectly = async (req, res) => {
       return res.status(409).json({ message: "Email already exists in system." });
     }
 
+    const chosenPlan = clampStr(plan || "Free Trial", 60);
+    const { start: subStart, expiry: subExpiry } = computeExpiryDate(
+      getPlanDurationDays(chosenPlan, durationDays)
+    );
+
     const companyPayload = {
       name: clampStr(companyName, 120),
       email: normEmail,
@@ -343,6 +370,11 @@ const createCompanyDirectly = async (req, res) => {
         radius: 3000,
       },
       status: "Active",
+      subscriptionPlan: chosenPlan,
+      subscriptionStatus: "Active",
+      subscriptionStart: subStart,
+      subscriptionExpiry: subExpiry,
+      paymentStatus: chosenPlan === "Free Trial" ? "None" : "Verified"
     };
 
     const ownerPayload = {
@@ -516,7 +548,7 @@ const deleteCompany = async (req, res) => {
 const getInquiries = async (req, res) => {
   try {
     if (!isSuperAdmin(req)) return res.status(403).json({ message: "SuperAdmin only" });
-    const inquiries = await Inquiry.find().sort({ createdAt: -1 }).lean();
+    const inquiries = await Inquiry.find().select('-password').sort({ createdAt: -1 }).lean();
     res.json({ inquiries });
   } catch (err) {
     console.error("getInquiries Error:", err);
@@ -528,22 +560,63 @@ const inquiryAction = async (req, res) => {
   try {
     if (!isSuperAdmin(req)) return res.status(403).json({ message: "SuperAdmin only" });
     const { id } = req.params;
-    const { status, plan, paymentRef, paymentAmount, notes } = req.body;
+    const { status, plan, paymentRef, paymentAmount, durationDays, notes } = req.body || {};
 
     const inq = await Inquiry.findById(id);
     if (!inq) return res.status(404).json({ message: "Inquiry not found" });
 
     if (status) inq.status = status;
-    if (plan) inq.plan = plan;
-    if (paymentRef !== undefined) inq.paymentRef = paymentRef;
-    if (paymentAmount !== undefined) inq.paymentAmount = paymentAmount;
-    if (notes !== undefined) inq.notes = notes;
+    if (plan) inq.plan = clampStr(plan, 60);
+    if (paymentRef !== undefined) inq.paymentRef = clampStr(paymentRef, 120);
+    if (paymentAmount !== undefined && paymentAmount !== '') inq.paymentAmount = Number(paymentAmount) || 0;
+    if (notes !== undefined) inq.notes = clampStr(notes, 500);
+
+    // Activate or renew existing company workspace ONLY upon explicit SuperAdmin action (offline payment confirmed)
+    if (inq.companyId && (status === 'Active' || status === 'Approved')) {
+      const targetPlan = inq.plan || 'Annual Plan';
+      const { start, expiry, days } = computeExpiryDate(getPlanDurationDays(targetPlan, durationDays));
+
+      inq.status = 'Active';
+      inq.paymentDate = new Date();
+      await inq.save();
+
+      const updatedCompany = await Company.findByIdAndUpdate(
+        inq.companyId,
+        {
+          $set: {
+            status: 'Active',
+            subscriptionPlan: targetPlan,
+            subscriptionStatus: 'Active',
+            subscriptionStart: start,
+            subscriptionExpiry: expiry,
+            paymentStatus: targetPlan === 'Free Trial' ? 'None' : 'Verified'
+          }
+        },
+        { new: true }
+      );
+      invalidateCompanyCache(inq.companyId);
+
+      if (updatedCompany?.email) {
+        try {
+          await sendEmail({
+            email: updatedCompany.email,
+            subject: `SmartHRMS Subscription Activated (${targetPlan})`,
+            message: `Dear ${updatedCompany.name},\n\nYour offline payment verification is complete and your SmartHRMS ${targetPlan} subscription is now active for ${days} day(s) until ${expiry.toDateString()}.\n\nPayment Ref: ${inq.paymentRef || 'Confirmed by SuperAdmin'}\n\nRegards,\nSmartHRMS Team`
+          });
+        } catch (emailErr) {
+          console.error("Failed to send renewal activation email:", emailErr?.message);
+        }
+      }
+      return res.json({ message: `Subscription activated for ${days} days ✅`, expiry });
+    }
 
     await inq.save();
-    
-    // Also update company subscription status if company is linked
-    if (inq.companyId && (status === 'Active' || status === 'Suspended' || status === 'Expired')) {
-      await Company.findByIdAndUpdate(inq.companyId, { subscriptionStatus: status === 'Suspended' || status === 'Expired' ? 'Inactive' : 'Active' });
+
+    if (inq.companyId && (status === 'Suspended' || status === 'Expired')) {
+      await Company.findByIdAndUpdate(inq.companyId, {
+        $set: { subscriptionStatus: status }
+      });
+      invalidateCompanyCache(inq.companyId);
     }
 
     res.json({ message: "Inquiry Action Successful" });
@@ -557,8 +630,8 @@ const provisionCompany = async (req, res) => {
   try {
     if (!isSuperAdmin(req)) return res.status(403).json({ message: "SuperAdmin only" });
     const { id } = req.params;
-    const { plan, durationDays } = req.body;
-    
+    const { plan, durationDays } = req.body || {};
+
     const inq = await Inquiry.findById(id);
     if (!inq) return res.status(404).json({ message: "Inquiry not found" });
     if (inq.companyId) return res.status(400).json({ message: "Company already provisioned" });
@@ -574,11 +647,10 @@ const provisionCompany = async (req, res) => {
       return res.status(409).json({ message: "Email already exists in system." });
     }
 
-    const start = new Date();
-    const expiry = new Date();
-    expiry.setDate(expiry.getDate() + (Number(durationDays) || 30));
+    const chosenPlan = clampStr(plan || inq.plan || "Free Trial", 60);
+    const { start, expiry } = computeExpiryDate(getPlanDurationDays(chosenPlan, durationDays));
 
-    const generatedPassword = Math.random().toString(36).slice(-8);
+    const generatedPassword = generateSecurePassword(14);
 
     const companyPayload = {
       name: clampStr(inq.companyName, 120),
@@ -590,10 +662,11 @@ const provisionCompany = async (req, res) => {
         radius: 3000,
       },
       status: "Active",
-      subscriptionPlan: plan || inq.plan || "Free Trial",
+      subscriptionPlan: chosenPlan,
       subscriptionStatus: "Active",
       subscriptionStart: start,
-      subscriptionExpiry: expiry
+      subscriptionExpiry: expiry,
+      paymentStatus: chosenPlan === "Free Trial" ? "None" : (inq.paymentRef ? "Verified" : "None")
     };
 
     const companyDoc = await Company.create(companyPayload);
@@ -616,6 +689,7 @@ const provisionCompany = async (req, res) => {
 
     inq.status = "Active";
     inq.companyId = companyDoc._id;
+    inq.password = undefined;
     await inq.save();
     
     // Send email with credentials
@@ -648,6 +722,72 @@ GMV Smart HRMS Team
   }
 };
 
+/* ================= 9) DIRECT COMPANY SUBSCRIPTION MANAGEMENT (SUPERADMIN ONLY) ================= */
+const updateCompanySubscription = async (req, res) => {
+  try {
+    if (!isSuperAdmin(req)) return res.status(403).json({ message: "SuperAdmin only" });
+
+    const { companyId } = req.params;
+    const { action = "activate", plan, durationDays, paymentRef, paymentAmount, notes } = req.body || {};
+
+    const company = await Company.findById(companyId);
+    if (!company) return res.status(404).json({ message: "Company not found" });
+
+    if (action === "expire" || action === "suspend") {
+      const nextSubStatus = action === "suspend" ? "Suspended" : "Expired";
+      company.subscriptionStatus = nextSubStatus;
+      if (action === "expire") company.subscriptionExpiry = new Date();
+      await company.save();
+      await Inquiry.updateMany({ companyId: company._id, status: "Active" }, { $set: { status: nextSubStatus } });
+      invalidateCompanyCache(company._id);
+      return res.json({ message: `Subscription marked ${nextSubStatus}`, company });
+    }
+
+    const chosenPlan = clampStr(plan || company.subscriptionPlan || "Annual Plan", 60);
+    const { start, expiry, days } = computeExpiryDate(getPlanDurationDays(chosenPlan, durationDays));
+
+    company.status = "Active";
+    company.subscriptionPlan = chosenPlan;
+    company.subscriptionStatus = "Active";
+    company.subscriptionStart = start;
+    company.subscriptionExpiry = expiry;
+    company.paymentStatus = chosenPlan === "Free Trial" ? "None" : "Verified";
+    await company.save();
+    invalidateCompanyCache(company._id);
+
+    // Sync any open/latest inquiry for this company
+    await Inquiry.updateMany(
+      { companyId: company._id, status: { $in: ["Renewal Requested", "Payment Requested", "Payment Under Verification", "Expired", "Suspended", "Approved"] } },
+      {
+        $set: {
+          status: "Active",
+          plan: chosenPlan,
+          ...(paymentRef ? { paymentRef: clampStr(paymentRef, 120) } : {}),
+          ...(paymentAmount ? { paymentAmount: Number(paymentAmount) || 0 } : {}),
+          ...(notes ? { notes: clampStr(notes, 500) } : {}),
+          paymentDate: new Date()
+        }
+      }
+    );
+
+    if (company.email) {
+      try {
+        await sendEmail({
+          email: company.email,
+          subject: `SmartHRMS Plan Activated: ${chosenPlan}`,
+          message: `Dear ${company.name},\n\nYour SmartHRMS ${chosenPlan} has been activated by SuperAdmin for ${days} day(s) and is valid until ${expiry.toDateString()}.\n\nPayment Mode: ${chosenPlan === "Free Trial" ? "15-Day Free Trial" : `Offline Payment Verified (${paymentRef || "Confirmed"})`}\n\nRegards,\nSmartHRMS Team`
+        });
+      } catch (e) {
+        console.error("updateCompanySubscription email error:", e?.message);
+      }
+    }
+
+    return res.json({ message: `Activated ${chosenPlan} for ${days} days ✅`, company });
+  } catch (err) {
+    console.error("updateCompanySubscription error:", err);
+    return res.status(500).json({ message: "Failed to update subscription" });
+  }
+};
 
 module.exports = {
   getDashboardData,
@@ -660,5 +800,6 @@ module.exports = {
   deleteCompany,
   getInquiries,
   inquiryAction,
-  provisionCompany
+  provisionCompany,
+  updateCompanySubscription
 };

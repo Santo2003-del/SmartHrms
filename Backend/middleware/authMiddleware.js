@@ -33,6 +33,11 @@ const cacheSetCompany = (companyId, doc) => {
   companyCache.set(key, { at: Date.now(), doc });
 };
 
+const invalidateCompanyCache = (companyId) => {
+  const key = String(companyId || '');
+  if (key) companyCache.delete(key);
+};
+
 const extractBearerToken = (req) => {
   const h = req.headers.authorization;
   if (h && typeof h === 'string' && h.startsWith('Bearer ')) return h.split(' ')[1];
@@ -48,7 +53,7 @@ const protect = async (req, res, next) => {
       return res.status(500).json({ message: 'Server misconfigured: JWT_SECRET missing' });
     }
 
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const decoded = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ['HS256'] });
     req.auth = decoded;
 
     // ✅ SuperAdmin shortcut
@@ -76,6 +81,14 @@ const protect = async (req, res, next) => {
     // ✅ Normal user
     const user = await User.findById(decoded.id).select('-password');
     if (!user || user.isDeleted) return res.status(401).json({ message: 'Not authorized, user not found' });
+
+    // Invalidate tokens issued prior to a password change
+    if (user.passwordChangedAt && decoded.iat) {
+      const changedMs = new Date(user.passwordChangedAt).getTime();
+      if (decoded.iat * 1000 + 1000 < changedMs) {
+        return res.status(401).json({ message: 'Session expired after password change. Please login again.' });
+      }
+    }
 
     // token-company mismatch => force relogin
     if (decoded.companyId && user.companyId && String(decoded.companyId) !== String(user.companyId)) {
@@ -178,9 +191,17 @@ const requireSubscription = (req, res, next) => {
   }
 
   if (subscriptionExpiry && new Date() > new Date(subscriptionExpiry)) {
-    return res.status(403).json({ 
+    // Auto-flip DB status to Expired asynchronously when deadline has passed
+    if (req.company._id && req.company.subscriptionStatus === 'Active') {
+      Company.updateOne(
+        { _id: req.company._id, subscriptionStatus: 'Active' },
+        { $set: { subscriptionStatus: 'Expired' } }
+      ).catch(() => {});
+      invalidateCompanyCache(req.company._id);
+    }
+    return res.status(403).json({
       errorType: 'SUBSCRIPTION_REQUIRED',
-      message: 'Subscription expired. Please renew to continue.' 
+      message: 'Subscription expired. Please submit offline renewal and await SuperAdmin activation.'
     });
   }
 
@@ -193,6 +214,7 @@ module.exports = {
   tenantOnly,
   requireActiveUser,
   requireSubscription,
+  invalidateCompanyCache,
 
   // ✅ these are needed because your routes are using them
   hrOnly,

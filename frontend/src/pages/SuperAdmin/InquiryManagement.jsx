@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import API from '../../services/api';
 import { toast } from 'react-toastify';
-import SuperAdminLayout from './SuperAdminLayout';
 import {
   FaSearch, FaFilter, FaSync,
   FaEnvelope, FaPhone, FaMapMarkerAlt, FaTrash, FaEdit, FaSave, FaBan,
@@ -48,15 +47,24 @@ const InquiryManagement = () => {
     }
   };
 
+  const defaultDaysForPlan = (plan = '') => {
+    const p = String(plan).toLowerCase();
+    if (p.includes('annual')) return 365;
+    if (p.includes('quarter')) return 90;
+    if (p.includes('trial') || !p) return 15;
+    return 30;
+  };
+
   const handleManage = (inq) => {
+    const initialPlan = inq.plan || 'Free Trial';
     setSelected(inq);
     setManageForm({
-      plan: inq.plan || 'Free Trial',
+      plan: initialPlan,
       notes: inq.notes || '',
       paymentRef: inq.paymentRef || '',
       paymentAmount: inq.paymentAmount || '',
       paymentDate: inq.paymentDate || new Date().toISOString().substring(0, 10),
-      durationDays: 30
+      durationDays: defaultDaysForPlan(initialPlan)
     });
     setShowManage(true);
   };
@@ -100,7 +108,14 @@ const InquiryManagement = () => {
   }, [inquiries, searchTerm, filterStatus]);
 
   return (
-    <SuperAdminLayout title="Subscription Management">
+    <div className="sa-content">
+      <div className="sa-page-head">
+        <div>
+          <h2>Partner Inquiries &amp; Subscriptions</h2>
+          <p>Review free-trial requests, offline payments, and workspace activations</p>
+        </div>
+      </div>
+
       <div className="sa-card">
         {/* CONTROLS */}
         <div style={{ display: 'flex', gap: '16px', marginBottom: '24px', flexWrap: 'wrap' }}>
@@ -130,47 +145,47 @@ const InquiryManagement = () => {
         </div>
 
         {/* LIST */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+        <div className="sad-table-wrap">
           {loading ? (
             <div style={{ textAlign: 'center', padding: '40px', color: '#94a3b8' }}><FaSpinner className="spin" /> Loading...</div>
           ) : filteredData.length === 0 ? (
             <div style={{ textAlign: 'center', padding: '40px', color: '#94a3b8' }}>No records found.</div>
           ) : (
-            <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.95rem' }}>
+            <table className="sa-table" style={{ minWidth: '760px' }}>
               <thead>
-                <tr style={{ background: '#f8fafc', color: '#64748b', borderBottom: '2px solid #e2e8f0' }}>
-                  <th style={{ padding: '12px 16px' }}>Company</th>
-                  <th style={{ padding: '12px 16px' }}>Plan</th>
-                  <th style={{ padding: '12px 16px' }}>Contact</th>
-                  <th style={{ padding: '12px 16px' }}>Date</th>
-                  <th style={{ padding: '12px 16px' }}>Status</th>
-                  <th style={{ padding: '12px 16px' }}>Action</th>
+                <tr>
+                  <th>Company</th>
+                  <th>Plan</th>
+                  <th>Contact</th>
+                  <th>Date</th>
+                  <th>Status</th>
+                  <th style={{ textAlign: 'right' }}>Action</th>
                 </tr>
               </thead>
               <tbody>
                 {filteredData.map(inq => (
-                  <tr key={inq._id} style={{ borderBottom: '1px solid #e2e8f0', background: '#fff' }}>
-                    <td style={{ padding: '12px 16px', fontWeight: '600' }}>{inq.companyName}</td>
-                    <td style={{ padding: '12px 16px' }}>
-                      <span style={{ background: '#eff6ff', color: '#2563eb', padding: '4px 8px', borderRadius: '4px', fontSize: '0.85rem' }}>
+                  <tr key={inq._id}>
+                    <td style={{ fontWeight: '600' }}>{inq.companyName}</td>
+                    <td>
+                      <span style={{ background: '#fff1e8', color: '#f4510b', padding: '4px 10px', borderRadius: '6px', fontSize: '0.82rem', fontWeight: 600, whiteSpace: 'nowrap' }}>
                         {inq.plan || 'Free Trial'}
                       </span>
                     </td>
-                    <td style={{ padding: '12px 16px', color: '#475569' }}>
+                    <td style={{ color: '#475569' }}>
                       <div>{inq.contactPerson}</div>
                       <div style={{ fontSize: '0.8rem', color: '#94a3b8' }}>{inq.email}</div>
                     </td>
-                    <td style={{ padding: '12px 16px', color: '#475569' }}>{new Date(inq.createdAt).toLocaleDateString()}</td>
-                    <td style={{ padding: '12px 16px' }}>
-                      <span style={{ 
-                        background: `${STATUS_COLORS[inq.status] || 'grey'}20`, 
-                        color: STATUS_COLORS[inq.status] || 'grey', 
-                        padding: '4px 8px', borderRadius: '4px', fontSize: '0.85rem', fontWeight: '600' 
+                    <td style={{ color: '#475569', whiteSpace: 'nowrap' }}>{new Date(inq.createdAt).toLocaleDateString()}</td>
+                    <td>
+                      <span style={{
+                        background: `${STATUS_COLORS[inq.status] || 'grey'}20`,
+                        color: STATUS_COLORS[inq.status] || 'grey',
+                        padding: '4px 10px', borderRadius: '999px', fontSize: '0.8rem', fontWeight: '600', whiteSpace: 'nowrap'
                       }}>
                         {inq.status}
                       </span>
                     </td>
-                    <td style={{ padding: '12px 16px' }}>
+                    <td style={{ textAlign: 'right' }}>
                       <button className="sa-btn sa-btn-outline" style={{ padding: '6px 12px', fontSize: '0.85rem' }} onClick={() => handleManage(inq)}>
                         Manage
                       </button>
@@ -204,10 +219,22 @@ const InquiryManagement = () => {
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', marginBottom: '20px' }}>
               <div>
                 <label style={{ display: 'block', fontSize: '0.9rem', marginBottom: '4px', fontWeight: '600' }}>Override Plan</label>
-                <select value={manageForm.plan} onChange={e => setManageForm({ ...manageForm, plan: e.target.value })} style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid #e2e8f0', outline: 'none' }}>
-                  <option value="Free Trial">Free Trial</option>
-                  <option value="Quarterly Plan">Quarterly Plan</option>
-                  <option value="Annual Plan">Annual Plan</option>
+                <select
+                  value={manageForm.plan}
+                  onChange={e => {
+                    const nextPlan = e.target.value;
+                    setManageForm({
+                      ...manageForm,
+                      plan: nextPlan,
+                      durationDays: defaultDaysForPlan(nextPlan)
+                    });
+                  }}
+                  style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid #e2e8f0', outline: 'none' }}
+                >
+                  <option value="Free Trial">Free Trial (15 Days)</option>
+                  <option value="Quarterly Plan">Quarterly Plan (90 Days)</option>
+                  <option value="Annual Plan">Annual Plan (365 Days)</option>
+                  <option value="Enterprise">Enterprise (Custom Days)</option>
                 </select>
               </div>
 
@@ -224,15 +251,30 @@ const InquiryManagement = () => {
                 </div>
               )}
 
-              {(selected.status === 'Payment Requested' || selected.status === 'Payment Under Verification') && (
-                <div style={{ background: '#f8fafc', padding: '15px', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
-                  <h4 style={{ margin: '0 0 10px 0', fontSize: '0.95rem' }}><FaMoneyBillWave /> Record Payment</h4>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginBottom: '10px' }}>
-                    <input placeholder="Reference ID (e.g. UTR)" value={manageForm.paymentRef} onChange={e => setManageForm({ ...manageForm, paymentRef: e.target.value })} style={{ padding: '8px', borderRadius: '4px', border: '1px solid #ccc' }} />
+              {(selected.status === 'Payment Requested' || selected.status === 'Payment Under Verification' || selected.status === 'Renewal Requested') && (
+                <div style={{ background: '#fff9f5', padding: '15px', borderRadius: '8px', border: '1px solid #eae5e0' }}>
+                  <h4 style={{ margin: '0 0 10px 0', fontSize: '0.95rem', color: '#172033' }}><FaMoneyBillWave /> Confirm Offline Payment</h4>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '10px', marginBottom: '10px' }}>
+                    <input placeholder="Offline Ref / UTR" value={manageForm.paymentRef} onChange={e => setManageForm({ ...manageForm, paymentRef: e.target.value })} style={{ padding: '8px', borderRadius: '4px', border: '1px solid #ccc' }} />
                     <input placeholder="Amount (₹)" type="number" value={manageForm.paymentAmount} onChange={e => setManageForm({ ...manageForm, paymentAmount: e.target.value })} style={{ padding: '8px', borderRadius: '4px', border: '1px solid #ccc' }} />
+                    <input placeholder="Valid Days" type="number" min="1" value={manageForm.durationDays} onChange={e => setManageForm({ ...manageForm, durationDays: e.target.value })} style={{ padding: '8px', borderRadius: '4px', border: '1px solid #ccc' }} />
                   </div>
-                  <button className="sa-btn sa-btn-primary" style={{ width: '100%' }} onClick={() => handleUpdateStatus('Approved', { plan: manageForm.plan, paymentRef: manageForm.paymentRef, paymentAmount: manageForm.paymentAmount, notes: manageForm.notes })}>
-                    Verify Payment & Approve
+                  <button
+                    className="sa-btn sa-btn-primary"
+                    style={{ width: '100%' }}
+                    onClick={() =>
+                      handleUpdateStatus(selected.companyId ? 'Active' : 'Approved', {
+                        plan: manageForm.plan,
+                        paymentRef: manageForm.paymentRef,
+                        paymentAmount: manageForm.paymentAmount,
+                        durationDays: manageForm.durationDays,
+                        notes: manageForm.notes
+                      })
+                    }
+                  >
+                    {selected.companyId
+                      ? `Confirm Offline Payment & Activate (${manageForm.durationDays} Days)`
+                      : 'Verify Offline Payment & Approve'}
                   </button>
                 </div>
               )}
@@ -240,21 +282,47 @@ const InquiryManagement = () => {
               {selected.status === 'Approved' && (
                 <div style={{ background: '#eff6ff', padding: '15px', borderRadius: '8px', border: '1px solid #bfdbfe' }}>
                   <h4 style={{ margin: '0 0 10px 0', fontSize: '0.95rem', color: '#1e40af' }}><FaPlay /> Provision Company</h4>
-                  <p style={{ fontSize: '0.85rem', color: '#3b82f6', marginBottom: '15px' }}>Payment is verified or not required. Provision the account to activate the subscription and email credentials.</p>
+                  <p style={{ fontSize: '0.85rem', color: '#3b82f6', marginBottom: '15px' }}>Free Trial defaults to 15 days. Provision the account to activate and email credentials.</p>
                   <div style={{ marginBottom: '10px' }}>
                     <label style={{ display: 'block', fontSize: '0.85rem', marginBottom: '4px' }}>Subscription Duration (Days)</label>
-                    <input type="number" value={manageForm.durationDays} onChange={e => setManageForm({ ...manageForm, durationDays: e.target.value })} style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid #ccc' }} />
+                    <input type="number" min="1" value={manageForm.durationDays} onChange={e => setManageForm({ ...manageForm, durationDays: e.target.value })} style={{ width: '100%', padding: '8px', borderRadius: '4px', border: '1px solid #ccc' }} />
                   </div>
                   <button className="sa-btn" style={{ width: '100%', background: '#10b981', color: '#fff' }} onClick={submitProvision}>
-                    Provision Account Now
+                    Provision Account Now ({manageForm.durationDays} Days)
                   </button>
                 </div>
               )}
 
               {(selected.status === 'Active' || selected.status === 'Expired' || selected.status === 'Suspended') && (
-                <div style={{ display: 'flex', gap: '10px', marginTop: '10px' }}>
-                  {selected.status !== 'Suspended' && <button className="sa-btn sa-btn-outline" style={{ flex: 1, borderColor: '#ef4444', color: '#ef4444' }} onClick={() => handleUpdateStatus('Suspended')}>Suspend Access</button>}
-                  {selected.status === 'Suspended' && <button className="sa-btn sa-btn-outline" style={{ flex: 1, borderColor: '#10b981', color: '#10b981' }} onClick={() => handleUpdateStatus('Active')}>Reactivate</button>}
+                <div style={{ display: 'grid', gap: '10px', marginTop: '10px' }}>
+                  {(selected.status === 'Expired' || selected.status === 'Suspended') && (
+                    <div style={{ background: '#fff9f5', padding: '12px', borderRadius: '8px', border: '1px solid #eae5e0' }}>
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginBottom: '8px' }}>
+                        <input placeholder="Offline Ref / UTR" value={manageForm.paymentRef} onChange={e => setManageForm({ ...manageForm, paymentRef: e.target.value })} style={{ padding: '8px', borderRadius: '4px', border: '1px solid #ccc' }} />
+                        <input placeholder="Activate Days" type="number" min="1" value={manageForm.durationDays} onChange={e => setManageForm({ ...manageForm, durationDays: e.target.value })} style={{ padding: '8px', borderRadius: '4px', border: '1px solid #ccc' }} />
+                      </div>
+                      <button
+                        className="sa-btn sa-btn-primary"
+                        style={{ width: '100%' }}
+                        onClick={() =>
+                          handleUpdateStatus('Active', {
+                            plan: manageForm.plan,
+                            paymentRef: manageForm.paymentRef,
+                            paymentAmount: manageForm.paymentAmount,
+                            durationDays: manageForm.durationDays,
+                            notes: manageForm.notes
+                          })
+                        }
+                      >
+                        Confirm Offline Payment & Reactivate ({manageForm.durationDays} Days)
+                      </button>
+                    </div>
+                  )}
+                  {selected.status !== 'Suspended' && (
+                    <button className="sa-btn sa-btn-outline" style={{ borderColor: '#ef4444', color: '#ef4444' }} onClick={() => handleUpdateStatus('Suspended')}>
+                      Suspend Access
+                    </button>
+                  )}
                 </div>
               )}
             </div>
@@ -262,7 +330,7 @@ const InquiryManagement = () => {
         </div>
       )}
 
-    </SuperAdminLayout>
+    </div>
   );
 };
 

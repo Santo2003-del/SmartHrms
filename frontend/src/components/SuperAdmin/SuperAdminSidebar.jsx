@@ -1,18 +1,17 @@
 import React from "react";
 import { Link, useLocation } from "react-router-dom";
 import {
-  FaLayerGroup,
   FaThLarge,
   FaHandshake,
   FaHeadset,
   FaSignOutAlt,
-  FaShieldAlt,
 } from "react-icons/fa";
 import { useAuth } from "../../context/AuthContext";
+import BrandLogo from "../Common/BrandLogo";
 import "../Company/CompanyLayout.css";
 
-const SuperAdminSidebar = () => {
-  const { logout, user } = useAuth();
+const SuperAdminSidebar = ({ isMobileOpen = false, onCloseMobile }) => {
+  const { logout } = useAuth();
   const location = useLocation();
 
   const handleLogout = () => {
@@ -22,18 +21,13 @@ const SuperAdminSidebar = () => {
   const isActive = (path) => location.pathname === path;
 
   return (
-    <aside className="company-sidebar">
+    <aside className={`company-sidebar ${isMobileOpen ? "mobile-open" : ""}`}>
       {/* BRAND */}
-      <div className="sidebar-brand">
-        <div className="brand-icon" style={{ background: "#7c3aed" }}>
-          <FaShieldAlt />
-        </div>
-        <div className="brand-text">
-          <h2>Smart<span>HRMS</span></h2>
-          <small style={{ fontSize: "0.68rem", color: "#7c3aed", fontWeight: 700, letterSpacing: "0.5px", textTransform: "uppercase" }}>
-            Super Admin
-          </small>
-        </div>
+      <div className="sidebar-brand" style={{ flexDirection: "column", alignItems: "flex-start", justifyContent: "center", gap: 2 }}>
+        <BrandLogo variant="compact" size={28} />
+        <small style={{ fontSize: "0.66rem", color: "#F4510B", fontWeight: 700, letterSpacing: "0.5px", textTransform: "uppercase" }}>
+          Super Admin
+        </small>
       </div>
 
       {/* MENU */}
@@ -43,23 +37,26 @@ const SuperAdminSidebar = () => {
 
           <Link
             to="/superadmin/dashboard"
+            onClick={onCloseMobile}
             className={`menu-item ${isActive("/superadmin/dashboard") ? "active" : ""}`}
           >
-            <FaThLarge /> Overview & Companies
+            <FaThLarge /> <span>Overview & Companies</span>
           </Link>
 
           <Link
             to="/super-admin/inquiries"
+            onClick={onCloseMobile}
             className={`menu-item ${isActive("/super-admin/inquiries") ? "active" : ""}`}
           >
-            <FaHandshake /> Partner Inquiries
+            <FaHandshake /> <span>Partner Inquiries</span>
           </Link>
 
           <Link
             to="/super-admin/support"
+            onClick={onCloseMobile}
             className={`menu-item ${isActive("/super-admin/support") ? "active" : ""}`}
           >
-            <FaHeadset /> Support Hub
+            <FaHeadset /> <span>Support Hub</span>
           </Link>
         </div>
       </nav>

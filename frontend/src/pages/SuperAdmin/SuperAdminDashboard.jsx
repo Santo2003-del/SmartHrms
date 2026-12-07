@@ -4,7 +4,6 @@ import { useNavigate } from "react-router-dom";
 import API from "../../services/api";
 import { toast } from "react-toastify";
 import { useAuth } from "../../context/AuthContext";
-import SuperAdminLayout from "./SuperAdminLayout";
 import {
   FaSync,
   FaSearch,
@@ -57,8 +56,18 @@ const SuperAdminDashboard = () => {
   // Modals
   const [showEditModal, setShowEditModal] = useState(false);
   const [showEditInquiryModal, setShowEditInquiryModal] = useState(false);
+  const [showSubModal, setShowSubModal] = useState(false);
   const [selected, setSelected] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const [subForm, setSubForm] = useState({
+    action: "activate",
+    plan: "Annual Plan",
+    durationDays: 365,
+    paymentRef: "",
+    paymentAmount: "",
+    notes: ""
+  });
 
   // Edit forms
   const [editForm, setEditForm] = useState({
@@ -87,6 +96,8 @@ const SuperAdminDashboard = () => {
     mobile: "",
     password: "",
     address: "",
+    plan: "Free Trial",
+    durationDays: 15,
   });
 
   useEffect(() => {
@@ -290,10 +301,47 @@ const SuperAdminDashboard = () => {
       await API.post(`/superadmin/company`, addCompanyForm);
       toast.success("New Company Created Successfully! 🎉");
       setShowAddCompanyModal(false);
-      setAddCompanyForm({ companyName: "", contactPerson: "", email: "", mobile: "", password: "", address: "" });
+      setAddCompanyForm({ companyName: "", contactPerson: "", email: "", mobile: "", password: "", address: "", plan: "Free Trial", durationDays: 15 });
       fetchData();
     } catch (err) {
       toast.error(err?.response?.data?.message || "Failed to create company.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const defaultDaysForPlan = (plan = "") => {
+    const p = String(plan).toLowerCase();
+    if (p.includes("annual")) return 365;
+    if (p.includes("quarter")) return 90;
+    if (p.includes("trial") || !p) return 15;
+    return 30;
+  };
+
+  const openSubModal = (comp) => {
+    const curPlan = comp?.subscriptionPlan || "Free Trial";
+    setSelected(comp);
+    setSubForm({
+      action: "activate",
+      plan: curPlan,
+      durationDays: defaultDaysForPlan(curPlan),
+      paymentRef: "",
+      paymentAmount: "",
+      notes: ""
+    });
+    setShowSubModal(true);
+  };
+
+  const submitSubscriptionUpdate = async () => {
+    if (!selected?._id) return;
+    setIsSubmitting(true);
+    try {
+      const res = await API.put(`/superadmin/company/${selected._id}/subscription`, subForm);
+      toast.success(res?.data?.message || "Subscription updated ✅");
+      setShowSubModal(false);
+      fetchData();
+    } catch (err) {
+      toast.error(err?.response?.data?.message || "Failed to update subscription");
     } finally {
       setIsSubmitting(false);
     }
@@ -308,7 +356,18 @@ const SuperAdminDashboard = () => {
   }, [activeCompanies.length, pendingInquiries.length, limitRequests.length]);
 
   return (
-    <SuperAdminLayout title="Dashboard Overview">
+    <div className="sa-content">
+      <div className="sa-page-head">
+        <div>
+          <h2>Dashboard Overview</h2>
+          <p>Manage registered client workspaces, subscription validity, and HR slot requests</p>
+        </div>
+        <div className="sa-user-chip">
+          <div className="sa-avatar">{(user?.name || user?.username || "S").charAt(0).toUpperCase()}</div>
+          <span>Root Admin</span>
+        </div>
+      </div>
+
       {/* STATS */}
       <section className="sa-grid-3">
         <div className="sa-stat-card" onClick={() => setActiveTab("clients")} style={{ cursor: 'pointer' }}>
@@ -321,7 +380,7 @@ const SuperAdminDashboard = () => {
           </div>
         </div>
 
-        <div className="sa-stat-card" onClick={() => setActiveTab("inquiries")} style={{ cursor: 'pointer' }}>
+        <div className="sa-stat-card" onClick={() => navigate("/super-admin/inquiries")} style={{ cursor: 'pointer' }} title="Open Partner Inquiries">
           <div className="sa-stat-info">
             <h3>Pending Inquiries</h3>
             <div className="sa-stat-val">{topStats.inquiries}</div>
@@ -354,17 +413,10 @@ const SuperAdminDashboard = () => {
               <FaUsers /> Clients
             </button>
             <button
-              className={`sa-btn ${activeTab === "inquiries" ? "sa-btn-primary" : "sa-btn-outline"}`}
-              onClick={() => setActiveTab("inquiries")}
-            >
-              <FaUserPlus /> Inquiries
-              {topStats.inquiries > 0 && <span className="sad-badge">{topStats.inquiries}</span>}
-            </button>
-            <button
               className={`sa-btn ${activeTab === "requests" ? "sa-btn-primary" : "sa-btn-outline"}`}
               onClick={() => setActiveTab("requests")}
             >
-              <FaChartLine /> Requests
+              <FaChartLine /> Limit Requests
               {topStats.requests > 0 && <span className="sad-badge">{topStats.requests}</span>}
             </button>
           </div>
@@ -428,16 +480,32 @@ const SuperAdminDashboard = () => {
                       </td>
                       <td>
                         <div className="sad-phone"><FaPhone className="sad-phone-icon" /> {phone || "N/A"}</div>
+                        {activeTab === "clients" && (
+                          <div style={{ fontSize: "0.78rem", color: "#64748b", marginTop: 3 }}>
+                            <strong>{item?.subscriptionPlan || "Free Trial"}</strong>
+                            {item?.subscriptionExpiry && (
+                              <span> • Exp: {new Date(item.subscriptionExpiry).toLocaleDateString()}</span>
+                            )}
+                          </div>
+                        )}
                       </td>
                       <td>
                         <span className={`sa-badge ${status === 'Active' ? 'badge-active' : 'badge-pending'}`}>
                           {status}
                         </span>
+                        {activeTab === "clients" && item?.subscriptionStatus && (
+                          <div style={{ fontSize: "0.75rem", fontWeight: 700, marginTop: 4, color: item.subscriptionStatus === "Active" ? "#059669" : "#dc2626" }}>
+                            Sub: {item.subscriptionStatus}
+                          </div>
+                        )}
                       </td>
                       <td className="sad-actions-cell">
                         <div className="sad-actions-btns">
                           {activeTab === "clients" && (
                             <>
+                              <button className="sa-btn sa-btn-outline" onClick={() => openSubModal(item)} title="Manage Subscription & Offline Activation">
+                                <FaKey /> Plan
+                              </button>
                               <button className="sa-btn sa-btn-outline" onClick={() => openEditModal(item)}><FaEdit /></button>
                               <button className="sa-btn sa-btn-danger" onClick={() => handleRejectOrDelete(item._id, "delete")}><FaTrash /></button>
                             </>
@@ -560,6 +628,29 @@ const SuperAdminDashboard = () => {
                 <label className="sad-label">Phone</label>
                 <input className="sad-input" value={addCompanyForm.mobile} onChange={e => setAddCompanyForm({ ...addCompanyForm, mobile: e.target.value })} />
               </div>
+              <div className="sad-fg">
+                <label className="sad-label">Plan</label>
+                <select
+                  className="sad-input"
+                  value={addCompanyForm.plan}
+                  onChange={e => setAddCompanyForm({ ...addCompanyForm, plan: e.target.value, durationDays: defaultDaysForPlan(e.target.value) })}
+                >
+                  <option value="Free Trial">Free Trial (15 Days)</option>
+                  <option value="Quarterly Plan">Quarterly Plan (90 Days)</option>
+                  <option value="Annual Plan">Annual Plan (365 Days)</option>
+                  <option value="Enterprise">Enterprise (Custom Days)</option>
+                </select>
+              </div>
+              <div className="sad-fg">
+                <label className="sad-label">Validity Days</label>
+                <input
+                  className="sad-input"
+                  type="number"
+                  min="1"
+                  value={addCompanyForm.durationDays}
+                  onChange={e => setAddCompanyForm({ ...addCompanyForm, durationDays: e.target.value })}
+                />
+              </div>
               <div className="sad-fg sad-fg-full">
                 <label className="sad-label">Address</label>
                 <textarea className="sad-input" rows="2" value={addCompanyForm.address} onChange={e => setAddCompanyForm({ ...addCompanyForm, address: e.target.value })} />
@@ -608,6 +699,85 @@ const SuperAdminDashboard = () => {
             <div className="sad-modal-foot">
               <button className="sa-btn sa-btn-outline" onClick={() => setShowEditInquiryModal(false)}>Cancel</button>
               <button className="sa-btn sa-btn-primary" onClick={submitInquiryEdit} disabled={isSubmitting}>{isSubmitting ? "Updating..." : "Update Inquiry"}</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* SUBSCRIPTION / OFFLINE PAYMENT ACTIVATION MODAL */}
+      {showSubModal && selected && (
+        <div className="sad-modal-overlay">
+          <div className="sa-card sad-modal-card">
+            <div className="sad-modal-head">
+              <h3>Manage Subscription: {pickCompanyDisplayName(selected)}</h3>
+              <button onClick={() => setShowSubModal(false)} className="sad-close-btn"><FaTimes /></button>
+            </div>
+            <div className="sad-form-grid">
+              <div className="sad-fg">
+                <label className="sad-label">Action</label>
+                <select
+                  className="sad-input"
+                  value={subForm.action}
+                  onChange={e => setSubForm({ ...subForm, action: e.target.value })}
+                >
+                  <option value="activate">Confirm Offline Payment & Activate</option>
+                  <option value="expire">Expire Now (Lock Access)</option>
+                  <option value="suspend">Suspend Workspace</option>
+                </select>
+              </div>
+              <div className="sad-fg">
+                <label className="sad-label">Plan</label>
+                <select
+                  className="sad-input"
+                  value={subForm.plan}
+                  onChange={e => setSubForm({ ...subForm, plan: e.target.value, durationDays: defaultDaysForPlan(e.target.value) })}
+                  disabled={subForm.action !== "activate"}
+                >
+                  <option value="Free Trial">Free Trial (15 Days)</option>
+                  <option value="Quarterly Plan">Quarterly Plan (90 Days)</option>
+                  <option value="Annual Plan">Annual Plan (365 Days)</option>
+                  <option value="Enterprise">Enterprise (Custom Days)</option>
+                </select>
+              </div>
+              {subForm.action === "activate" && (
+                <>
+                  <div className="sad-fg">
+                    <label className="sad-label">Validity Days</label>
+                    <input
+                      className="sad-input"
+                      type="number"
+                      min="1"
+                      value={subForm.durationDays}
+                      onChange={e => setSubForm({ ...subForm, durationDays: e.target.value })}
+                    />
+                  </div>
+                  <div className="sad-fg">
+                    <label className="sad-label">Offline Payment Ref / UTR</label>
+                    <input
+                      className="sad-input"
+                      placeholder="e.g. UTR-123456"
+                      value={subForm.paymentRef}
+                      onChange={e => setSubForm({ ...subForm, paymentRef: e.target.value })}
+                    />
+                  </div>
+                  <div className="sad-fg sad-fg-full">
+                    <label className="sad-label">Amount Received (₹)</label>
+                    <input
+                      className="sad-input"
+                      type="number"
+                      placeholder="e.g. 10000"
+                      value={subForm.paymentAmount}
+                      onChange={e => setSubForm({ ...subForm, paymentAmount: e.target.value })}
+                    />
+                  </div>
+                </>
+              )}
+            </div>
+            <div className="sad-modal-foot">
+              <button className="sa-btn sa-btn-outline" onClick={() => setShowSubModal(false)}>Cancel</button>
+              <button className="sa-btn sa-btn-primary" onClick={submitSubscriptionUpdate} disabled={isSubmitting}>
+                {isSubmitting ? "Applying..." : "Apply Subscription Update"}
+              </button>
             </div>
           </div>
         </div>
@@ -671,7 +841,7 @@ const SuperAdminDashboard = () => {
           .sad-input{padding:7px;font-size:.85rem}
         }
       `}</style>
-    </SuperAdminLayout>
+    </div>
   );
 };
 

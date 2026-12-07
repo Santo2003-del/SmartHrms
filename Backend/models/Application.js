@@ -73,4 +73,6 @@ ApplicationSchema.pre("validate", async function () {
   }
 });
 
+ApplicationSchema.index({ companyId: 1, createdAt: -1 });
+
 module.exports = mongoose.model("Application", ApplicationSchema);

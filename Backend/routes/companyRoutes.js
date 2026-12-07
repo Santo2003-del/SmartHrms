@@ -9,8 +9,13 @@ const hrController = require('../controllers/hrController'); // ✅ Imported for
 const leaveController = require('../controllers/leaveController'); // ✅ Imported for leaves
 const { uploadImage } = require('../middleware/uploadMiddleware');
 
-// Apply Authentication and Subscription checks to all routes
+// Apply Authentication to all company routes
 router.use(protect);
+
+// ✅ Allow expired Company Owners to submit offline renewal requests BEFORE requireSubscription blocks them
+router.post('/renewal-request', companyOwnerOnly, controller.requestRenewal);
+
+// Enforce active subscription for all remaining company operations
 router.use(requireSubscription);
 
 /* =========================================================================
@@ -96,8 +101,5 @@ router.post('/attendance/manual', hrOnly, hrController.addManualAttendance);
 
 // ✅ Leave Routes (For Employee View)
 router.get('/leaves/employee/:userId', hrOnly, leaveController.getEmployeeLeaves);
-
-// ✅ Subscription Renewal
-router.post('/renewal-request', companyOwnerOnly, controller.requestRenewal);
 
 module.exports = router;

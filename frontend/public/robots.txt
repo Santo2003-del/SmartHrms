@@ -1,3 +1,11 @@
-# https://www.robotstxt.org/robotstxt.html
 User-agent: *
-Disallow:
+Allow: /
+Disallow: /superadmin/
+Disallow: /super-admin/
+Disallow: /company/
+Disallow: /hr/
+Disallow: /employee/
+Disallow: /system-access-gmv2026
+Disallow: /unauthorized
+
+Sitemap: https://smarthrms.cloud/sitemap.xml

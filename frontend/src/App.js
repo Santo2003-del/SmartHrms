@@ -1,4 +1,4 @@
-import React, { lazy } from 'react';
+import React, { lazy, Suspense } from 'react';
 import { Routes, Route, useLocation } from 'react-router-dom';
 import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
@@ -7,6 +7,7 @@ import 'react-toastify/dist/ReactToastify.css';
 import { AuthProvider } from './context/AuthContext';
 import ProtectedRoute from './components/ProtectedRoute';
 import ScrollToTop from './utils/ScrollToTop';
+import ErrorBoundary from './components/Common/ErrorBoundary';
 
 // Common Components
 import Navbar from './components/Common/Navbar';
@@ -17,11 +18,13 @@ import Home from './pages/Landing/Home';
 import About from './pages/Landing/About';
 import Services from './pages/Landing/Services';
 import Features from './pages/Landing/Features';
+import Pricing from './pages/Landing/Pricing';
 import Contact from './pages/Landing/Contact';
-import Careers from './pages/public/Careers'; // ✅ Imported
+import Careers from './pages/public/Careers';
 import PrivacyPolicy from './pages/Landing/PrivacyPolicy';
 import TermsConditions from './pages/Landing/TermsConditions';
 import Documentation from './pages/Landing/Documentation';
+import NotFound from './pages/Landing/NotFound';
 
 // Auth
 import SuperAdminLogin from './pages/Auth/SuperAdminLogin';
@@ -29,42 +32,41 @@ import CompanyLogin from './pages/Auth/CompanyLogin';
 import AdminLogin from './pages/Auth/AdminLogin';
 import EmployeeLogin from './pages/Auth/EmployeeLogin';
 import LoginGateway from './pages/Auth/LoginGateway'; // ✅ Imported Gateway
-import Register from './pages/Auth/Register';
+const Register = lazy(() => import('./pages/Auth/Register'));
 import CompanyInquiry from './pages/Auth/CompanyInquiry';
 
-// Existing Dashboards
-import SuperAdminDashboard from './pages/SuperAdmin/SuperAdminDashboard';
-import InquiryManagement from './pages/SuperAdmin/InquiryManagement';
-// const LeaveManagement = lazy(() => import("./pages/SuperAdmin/LeaveManagement"));
+// Existing Dashboards (route code-split for faster public load)
+const SuperAdminDashboard = lazy(() => import('./pages/SuperAdmin/SuperAdminDashboard'));
+const InquiryManagement = lazy(() => import('./pages/SuperAdmin/InquiryManagement'));
 const SupportTicketManagement = lazy(() => import("./pages/SuperAdmin/SupportTicketManagement"));
 
-import CompanyDashboard from './pages/Company/CompanyDashboard';
-import HRManagement from './pages/Company/HRManagement';
-import EmployeeManagement from './pages/Company/EmployeeManagement';
-import CompanyExpenditure from './pages/Company/CompanyExpenditure';
+const CompanyDashboard = lazy(() => import('./pages/Company/CompanyDashboard'));
+const HRManagement = lazy(() => import('./pages/Company/HRManagement'));
+const EmployeeManagement = lazy(() => import('./pages/Company/EmployeeManagement'));
+const CompanyExpenditure = lazy(() => import('./pages/Company/CompanyExpenditure'));
 
-import HrAdminDashboard from './pages/Admin/HrAdminDashboard';
-import AdminEmployeeView from './pages/Admin/HrAdminEmployeeView';
+const HrAdminDashboard = lazy(() => import('./pages/Admin/HrAdminDashboard'));
+const AdminEmployeeView = lazy(() => import('./pages/Admin/HrAdminEmployeeView'));
 
-import EmployeeDashboard from './pages/Employee/EmployeeDashboard';
-import Attendance from './pages/Employee/Attendance';
-import LeaveRequest from './pages/Employee/LeaveRequest';
+const EmployeeDashboard = lazy(() => import('./pages/Employee/EmployeeDashboard'));
+const Attendance = lazy(() => import('./pages/Employee/Attendance'));
+const LeaveRequest = lazy(() => import('./pages/Employee/LeaveRequest'));
 
 // ✅ NEW UX Component
 import Unauthorized from "./components/Unauthorized";
 
 // ✅ NEW Tasks
-import Tasks from "./pages/Tasks/Tasks";
+const Tasks = lazy(() => import("./pages/Tasks/Tasks"));
 
 // ✅ NEW Recruitment
-import Jobs from "./pages/Recruitment/Jobs";
-import Applications from "./pages/Recruitment/Applications";
-import Interviews from "./pages/Recruitment/Interviews";
+const Jobs = lazy(() => import("./pages/Recruitment/Jobs"));
+const Applications = lazy(() => import("./pages/Recruitment/Applications"));
+const Interviews = lazy(() => import("./pages/Recruitment/Interviews"));
 
 // ✅ NEW Onboarding
-import Templates from "./pages/Onboarding/Templates";
-import Assignments from "./pages/Onboarding/Assignments";
-import MyOnboarding from "./pages/Onboarding/MyOnboarding";
+const Templates = lazy(() => import("./pages/Onboarding/Templates"));
+const Assignments = lazy(() => import("./pages/Onboarding/Assignments"));
+const MyOnboarding = lazy(() => import("./pages/Onboarding/MyOnboarding"));
 
 // ✅ NEW Layouts
 import CompanyLayout from "./components/Company/CompanyLayout";
@@ -118,14 +120,23 @@ function App() {
 
       <ConditionalNavbar />
 
-      <div className="main-content">
-        <Routes>
+      <main className="main-content">
+        <ErrorBoundary>
+          <Suspense
+            fallback={
+              <div style={{ minHeight: '60vh', display: 'grid', placeItems: 'center', color: '#64748B', fontFamily: 'var(--sh-font, sans-serif)' }}>
+                Loading SmartHrms...
+              </div>
+            }
+          >
+            <Routes>
 
           {/* PUBLIC */}
           <Route path="/" element={<Home />} />
           <Route path="/about" element={<About />} />
           <Route path="/services" element={<Services />} />
           <Route path="/features" element={<Features />} />
+          <Route path="/pricing" element={<Pricing />} />
           <Route path="/contact" element={<Contact />} />
           <Route path="/privacy-policy" element={<PrivacyPolicy />} />
           <Route path="/terms" element={<TermsConditions />} />
@@ -213,19 +224,16 @@ function App() {
           </Route>
 
           {/* 404 Fallback */}
-          <Route path="*" element={<Home />} />
+          <Route path="*" element={<NotFound />} />
 
-        </Routes>
-      </div>
+            </Routes>
+          </Suspense>
+        </ErrorBoundary>
+      </main>
 
       <ConditionalFooter />
 
       <style>{`
-        body {
-          margin: 0;
-          background: #050505;
-          font-family: 'Plus Jakarta Sans', sans-serif;
-        }
         .main-content {
           min-height: 100vh;
         }

@@ -192,7 +192,7 @@ const registerEmployee = async (req, res) => {
     const userExists = await User.findOne({ email: e });
     if (userExists) return res.status(400).json({ message: 'User already exists with this email.' });
 
-    // profile image path
+    // profile image path (never store inline base64 in MongoDB)
     let imagePath = '';
     if (req.file?.path) {
       imagePath = relUploadPath(req.file.path);
@@ -212,7 +212,8 @@ const registerEmployee = async (req, res) => {
       status: 'Pending',
       isApproved: false,
       profileImage: imagePath,
-      faceDescriptor: faceDescriptor || '[]',
+      // Store compact 512-byte Buffer instead of duplicating ~2.6KB JSON text
+      faceDescriptor: vecBuf ? '[]' : (faceDescriptor || '[]'),
       faceDescriptorVec: vecBuf
     });
 

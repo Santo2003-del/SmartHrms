@@ -12,6 +12,7 @@ const OnboardingTemplate = require('../models/OnboardingTemplate');
 const OnboardingAssignment = require('../models/OnboardingAssignment');
 
 const PDFDocument = require('pdfkit');
+const { escapeRegex, cleanScalar } = require('../utils/securityHelpers');
 
 /* ----------------------- Helpers ----------------------- */
 const getReqUserId = (req) => req?.user?._id?.toString?.() || req?.user?.id || null;
@@ -106,13 +107,16 @@ const getAllEmployees = async (req, res) => {
 
     if (req.user.role !== 'SuperAdmin') {
       q.companyId = req.user.companyId;
-    } else if (req.query.companyId) {
-      q.companyId = req.query.companyId;
+    } else {
+      const cId = cleanScalar(req.query.companyId, 40);
+      if (cId) q.companyId = cId;
     }
 
-    if (req.query.status) q.status = req.query.status;
-    if (req.query.search) {
-      const s = String(req.query.search).trim();
+    const safeStatus = cleanScalar(req.query.status, 40);
+    if (safeStatus) q.status = safeStatus;
+    const safeSearch = cleanScalar(req.query.search, 100);
+    if (safeSearch) {
+      const s = escapeRegex(safeSearch);
       q.$or = [
         { name: { $regex: s, $options: 'i' } },
         { email: { $regex: s, $options: 'i' } },
@@ -123,7 +127,8 @@ const getAllEmployees = async (req, res) => {
     const employees = await User.find(q)
       .select('-password -faceDescriptor -faceDescriptorVec')
       .sort({ createdAt: -1 })
-      .limit(500);
+      .limit(500)
+      .lean();
 
     res.status(200).json(employees);
   } catch (err) {
@@ -312,6 +317,17 @@ const deleteEmployee = async (req, res) => {
 
     if (!guardSameCompany(req, user.companyId)) {
       return res.status(403).json({ message: 'Access denied' });
+    }
+
+    // Security: Prevent self-deletion and block HR from deleting CompanyAdmin/SuperAdmin accounts
+    if (String(user._id) === String(req.user._id)) {
+      return res.status(400).json({ message: 'You cannot delete your own account' });
+    }
+    if (
+      ['CompanyAdmin', 'SuperAdmin'].includes(user.role) &&
+      req.user.role !== 'SuperAdmin'
+    ) {
+      return res.status(403).json({ message: 'Cannot delete Company Owner or SuperAdmin account' });
     }
 
     const [attendanceCount, leaveCount] = await Promise.all([

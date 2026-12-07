@@ -1,21 +1,27 @@
+const crypto = require('crypto');
 const sendEmail = require('../utils/sendEmail');
 const Ticket = require('../models/Ticket');
 
+const ALLOWED_TICKET_STATUSES = ['Open', 'In Progress', 'Resolved', 'Closed'];
+
 exports.raiseTicket = async (req, res) => {
     try {
-        const { companyName, contactPerson, email, issueType, description } = req.body;
+        const { companyName, contactPerson, email, issueType, description } = req.body || {};
+        if (!companyName || !contactPerson || !email || !issueType || !description) {
+            return res.status(400).json({ success: false, message: 'All support ticket fields are required.' });
+        }
 
-        // Generate Ticket ID
-        const ticketId = `#TK-${Math.floor(1000 + Math.random() * 9000)}`;
+        // Generate unpredictable Ticket ID
+        const ticketId = `#TK-${crypto.randomInt(100000, 999999)}`;
 
         // Save to DB
         const ticket = await Ticket.create({
             ticketId,
-            companyName,
-            contactPerson,
-            email,
-            issueType,
-            description,
+            companyName: String(companyName).trim().slice(0, 150),
+            contactPerson: String(contactPerson).trim().slice(0, 120),
+            email: String(email).trim().toLowerCase().slice(0, 150),
+            issueType: String(issueType).trim().slice(0, 80),
+            description: String(description).trim().slice(0, 3000),
             status: 'Open'
         });
 
@@ -25,14 +31,14 @@ exports.raiseTicket = async (req, res) => {
       -------------------------
       Ticket ID: ${ticketId}
       
-      Organization: ${companyName}
-      Contact Person: ${contactPerson}
-      Registered Email: ${email}
+      Organization: ${ticket.companyName}
+      Contact Person: ${ticket.contactPerson}
+      Registered Email: ${ticket.email}
       
-      Issue Category: ${issueType}
+      Issue Category: ${ticket.issueType}
       
       Description:
-      ${description}
+      ${ticket.description}
       
       -------------------------
       Please resolve this within 24-48 hours.
@@ -41,8 +47,8 @@ exports.raiseTicket = async (req, res) => {
         // Send Email to Support Team
         try {
             await sendEmail({
-                email: 'reportsinsider@gmail.com',
-                subject: `[Support] New Ticket ${ticketId} - ${issueType}`,
+                email: process.env.SUPPORT_EMAIL || 'reportsinsider@gmail.com',
+                subject: `[Support] New Ticket ${ticketId} - ${ticket.issueType}`,
                 message
             });
         } catch (emailError) {
@@ -64,7 +70,7 @@ exports.raiseTicket = async (req, res) => {
 
 exports.getAllTickets = async (req, res) => {
     try {
-        const tickets = await Ticket.find().sort({ createdAt: -1 });
+        const tickets = await Ticket.find().sort({ createdAt: -1 }).limit(200).lean();
         res.status(200).json(tickets);
     } catch (error) {
         console.error("Get Tickets Error:", error);
@@ -75,9 +81,17 @@ exports.getAllTickets = async (req, res) => {
 exports.updateTicketStatus = async (req, res) => {
     try {
         const { id } = req.params;
-        const { status } = req.body;
+        const { status } = req.body || {};
 
-        const ticket = await Ticket.findByIdAndUpdate(id, { status }, { new: true });
+        if (!ALLOWED_TICKET_STATUSES.includes(status)) {
+            return res.status(400).json({ message: 'Invalid status value' });
+        }
+
+        const ticket = await Ticket.findByIdAndUpdate(
+            id,
+            { status },
+            { new: true, runValidators: true }
+        );
         if (!ticket) return res.status(404).json({ message: "Ticket not found" });
 
         res.status(200).json({ success: true, message: "Status updated", ticket });

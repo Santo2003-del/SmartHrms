@@ -6,6 +6,7 @@ const fs = require('fs').promises;
 const path = require('path');
 const crypto = require('crypto');
 const { getDateStringInTZ, getMonthRangeStringsInTZ, dateFromYMDHMInTZ } = require('../utils/timezone');
+const { decodeSafeBase64Image, escapeRegex } = require('../utils/securityHelpers');
 
 /* ------------------ HELPERS ------------------ */
 const getReqUserId = (req) => req?.user?._id?.toString?.() || req?.user?.id || null;
@@ -283,13 +284,15 @@ const punchIn = async (req, res) => {
 
     let imagePath = '';
     if (image && typeof image === 'string') {
-      if (image.length > 8 * 1024 * 1024) return res.status(400).json({ message: 'Image too large' });
+      const decodedImg = decodeSafeBase64Image(image, 6 * 1024 * 1024);
+      if (!decodedImg) {
+        return res.status(400).json({ message: 'Invalid image format. Only JPG, PNG, or WEBP up to 6MB allowed.' });
+      }
       const uploadsDir = path.join(process.cwd(), 'uploads/images');
       await ensureDir(uploadsDir);
-      const fileName = `in_${userId}_${Date.now()}.jpg`;
+      const fileName = `in_${userId}_${Date.now()}.${decodedImg.ext}`;
       imagePath = `uploads/images/${fileName}`;
-      const base64Data = image.replace(/^data:image\/\w+;base64,/, '');
-      await fs.writeFile(path.join(uploadsDir, fileName), base64Data, 'base64');
+      await fs.writeFile(path.join(uploadsDir, fileName), decodedImg.buffer);
     }
 
     try {
@@ -397,7 +400,11 @@ const punchOut = async (req, res) => {
 
     if (!att) return res.status(400).json({ message: 'No active session or already out.' });
 
-    if (faceDescriptor) {
+    // Strict face verification on punch-out whenever company policy requires face recognition
+    if (needsFace(att.source || 'FACE_ONLY', company)) {
+      if (!faceDescriptor) {
+        return res.status(400).json({ message: 'Face verification required for Punch Out.' });
+      }
       const stored = getStoredDescriptor(user);
       const incoming = parseIncomingDescriptor(faceDescriptor);
       if (!stored || !incoming || squaredDistanceEarlyExit(stored, incoming) === Infinity) {
@@ -527,7 +534,7 @@ const getAllAttendance = async (req, res) => {
     const companyId = req.user?.companyId;
     if (!companyId) return res.status(400).json({ message: 'Company ID missing' });
 
-    const search = (req.query.search || "").trim();
+    const search = String(req.query.search || "").trim().slice(0, 100);
 
     const query = { companyId };
 
@@ -539,9 +546,10 @@ const getAllAttendance = async (req, res) => {
       if (/^\d{4}-\d{2}-\d{2}$/.test(search)) {
         query.date = search;
       } else {
+        const safeRegex = escapeRegex(search);
         query.$or = [
-          { status: { $regex: search, $options: 'i' } },
-          { mode: { $regex: search, $options: 'i' } }
+          { status: { $regex: safeRegex, $options: 'i' } },
+          { mode: { $regex: safeRegex, $options: 'i' } }
         ];
       }
     }
@@ -549,6 +557,7 @@ const getAllAttendance = async (req, res) => {
     const logs = await Attendance.find(query)
       .populate('userId', 'name email designation profileImage')
       .sort({ date: -1 })
+      .limit(500)
       .lean();
 
     return res.json(logs);
@@ -585,7 +594,7 @@ const getUserHistory = async (req, res) => {
       return res.status(403).json({ message: 'Access denied' });
     }
 
-    const search = (req.query.search || "").trim();
+    const search = String(req.query.search || "").trim().slice(0, 100);
 
     // ✅ Legacy compatible scope (old attendance without companyId)
     const query = {
@@ -598,11 +607,12 @@ const getUserHistory = async (req, res) => {
         query.date = search;
       } else {
         // ✅ Don't overwrite existing $or (company scope already uses $or)
+        const safeRegex = escapeRegex(search);
         query.$and = query.$and || [];
         query.$and.push({
           $or: [
-            { status: { $regex: search, $options: 'i' } },
-            { mode: { $regex: search, $options: 'i' } }
+            { status: { $regex: safeRegex, $options: 'i' } },
+            { mode: { $regex: safeRegex, $options: 'i' } }
           ]
         });
       }
@@ -610,6 +620,7 @@ const getUserHistory = async (req, res) => {
 
     const history = await Attendance.find(query)
       .sort({ date: -1 })
+      .limit(500)
       .lean();
 
     console.log("DEBUG: getUserHistory", {

@@ -1,7 +1,6 @@
 import React from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
-    FaLayerGroup,
     FaThLarge,
     FaUsers,
     FaUserTie,
@@ -10,9 +9,10 @@ import {
     FaSignOutAlt
 } from "react-icons/fa";
 import { useAuth } from "../../context/AuthContext";
+import BrandLogo from "../Common/BrandLogo";
 import "./CompanyLayout.css";
 
-const CompanySidebar = () => {
+const CompanySidebar = ({ isMobileOpen = false, onCloseMobile }) => {
     const { logout, user } = useAuth();
     const navigate = useNavigate();
     const location = useLocation();
@@ -22,6 +22,7 @@ const CompanySidebar = () => {
     };
 
     const scrollToSection = (id) => {
+        if (onCloseMobile) onCloseMobile();
         // If we are not on the dashboard, go there first
         if (location.pathname !== "/company/dashboard") {
             navigate("/company/dashboard");
@@ -39,15 +40,10 @@ const CompanySidebar = () => {
     const isActive = (path) => location.pathname === path;
 
     return (
-        <aside className="company-sidebar">
+        <aside className={`company-sidebar ${isMobileOpen ? "mobile-open" : ""}`}>
             {/* BRAND */}
-            <div className="sidebar-brand">
-                <div className="brand-icon">
-                    <FaLayerGroup />
-                </div>
-                <div className="brand-text">
-                    <h2>Smart<span>Hrms</span></h2>
-                </div>
+            <div className="sidebar-brand" style={{ flexDirection: "column", alignItems: "flex-start", justifyContent: "center", gap: 2 }}>
+                <BrandLogo variant="compact" size={30} />
             </div>
 
             {/* MENU */}
@@ -57,23 +53,26 @@ const CompanySidebar = () => {
 
                     <Link
                         to="/company/dashboard"
+                        onClick={onCloseMobile}
                         className={`menu-item ${isActive("/company/dashboard") ? "active" : ""}`}
                     >
-                        <FaThLarge /> Dashboard
+                        <FaThLarge /> <span>Dashboard</span>
                     </Link>
 
                     <Link
                         to="/company/hr-management"
+                        onClick={onCloseMobile}
                         className={`menu-item ${isActive("/company/hr-management") ? "active" : ""}`}
                     >
-                        <FaUserTie /> HR Management
+                        <FaUserTie /> <span>HR Management</span>
                     </Link>
 
                     <Link
                         to="/company/employee-management"
+                        onClick={onCloseMobile}
                         className={`menu-item ${isActive("/company/employee-management") ? "active" : ""}`}
                     >
-                        <FaUsers /> Employees
+                        <FaUsers /> <span>Employees</span>
                     </Link>
                 </div>
 
@@ -82,16 +81,17 @@ const CompanySidebar = () => {
 
                     <Link
                         to="/company/expenditure"
+                        onClick={onCloseMobile}
                         className={`menu-item ${isActive("/company/expenditure") ? "active" : ""}`}
                     >
-                        <FaWallet /> Company Expenditure
+                        <FaWallet /> <span>Company Expenditure</span>
                     </Link>
 
                     <button
                         onClick={() => scrollToSection("settings")}
                         className="menu-item-btn"
                     >
-                        <FaCog /> Settings
+                        <FaCog /> <span>Settings</span>
                     </button>
                 </div>
             </nav>

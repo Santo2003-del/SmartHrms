@@ -32,7 +32,10 @@ const CompanySchema = new mongoose.Schema(
     logo: { type: String, default: "" },
 
     location: {
-      address: { type: String, default: '' }
+      address: { type: String, default: '' },
+      lat: { type: Number, default: null },
+      lng: { type: Number, default: null },
+      radius: { type: Number, default: 3000 }
     },
 
     // office timing + timezone
@@ -76,5 +79,7 @@ const CompanySchema = new mongoose.Schema(
   },
   { timestamps: true }
 );
+
+CompanySchema.index({ subscriptionStatus: 1, subscriptionExpiry: 1 });
 
 module.exports = mongoose.model('Company', CompanySchema);

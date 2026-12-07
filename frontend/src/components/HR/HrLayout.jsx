@@ -1,16 +1,18 @@
 import React from "react";
 import { Outlet } from "react-router-dom";
 import HrSidebar from "./HrSidebar";
-import "../Company/CompanyLayout.css";
+import PortalLayoutShell from "../Common/PortalLayoutShell";
 
 const HrLayout = () => {
   return (
-    <div className="company-layout">
-      <HrSidebar />
-      <main className="company-content" style={{ position: "relative", minWidth: 0, width: "calc(100% - var(--sidebar-w))" }}>
-        <Outlet />
-      </main>
-    </div>
+    <PortalLayoutShell
+      portalLabel="HR Portal"
+      renderSidebar={({ isMobileOpen, onCloseMobile }) => (
+        <HrSidebar isMobileOpen={isMobileOpen} onCloseMobile={onCloseMobile} />
+      )}
+    >
+      <Outlet />
+    </PortalLayoutShell>
   );
 };
 

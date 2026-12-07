@@ -100,4 +100,7 @@ userSchema.methods.toJSON = function () {
   return obj;
 };
 
+userSchema.index({ companyId: 1, role: 1, isDeleted: 1 });
+userSchema.index({ companyId: 1, status: 1, isDeleted: 1 });
+
 module.exports = mongoose.model('User', userSchema);

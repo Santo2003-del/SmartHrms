@@ -5,8 +5,10 @@ const path = require('path');
 const {
   sha256File,
   detectMagic,
-  safeResolveUnderUploads
+  safeRealpathUnderUploads,
+  safeUnlink
 } = require('../utils/fileSecurity');
+const { cleanScalar } = require('../utils/securityHelpers');
 
 const isHrRole = (role) => ['Admin', 'CompanyAdmin', 'SuperAdmin'].includes(role);
 const getCompanyId = (req) => req?.user?.companyId?.toString?.() || null;
@@ -28,8 +30,10 @@ const isValidHttpUrl = (value) => {
 
 const buildAttachmentFromFile = async (file) => {
   const kind = detectMagic(file.path);
-  // Optional: strict check
-  // if (!['pdf', 'zip', 'jpg', 'jpeg', 'png'].includes(kind)) throw new Error('Invalid file content'); 
+  if (!['pdf', 'zip', 'jpg', 'jpeg', 'png', 'webp'].includes(kind)) {
+    await safeUnlink(file.path);
+    throw new Error('Invalid or unsupported task file content');
+  }
 
   const hash = await sha256File(file.path);
   const rel = `uploads/tasks/${path.basename(file.path)}`;
@@ -67,6 +71,10 @@ const assignTask = async (req, res) => {
 
     const employee = await User.findById(userId).select('_id role companyId status isDeleted');
     if (!employee || employee.isDeleted) return res.status(404).json({ message: 'Employee not found' });
+
+    if (req.user.role !== 'SuperAdmin' && String(employee.companyId || '') !== String(getCompanyId(req) || '')) {
+      return res.status(403).json({ message: 'Access denied: Employee belongs to another company' });
+    }
 
     const attachments = [];
     if (req.files && Array.isArray(req.files)) {
@@ -108,7 +116,8 @@ const getMyTasks = async (req, res) => {
     const q = { assignedTo: req.user._id, companyId: req.user.companyId };
 
     // Employee can filter by status
-    if (req.query.status) q.status = req.query.status;
+    const safeStatus = cleanScalar(req.query.status, 40);
+    if (safeStatus) q.status = safeStatus;
 
     const [items, total] = await Promise.all([
       Task.find(q).sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
@@ -263,7 +272,12 @@ const downloadTaskAttachment = async (req, res) => {
     const task = await Task.findById(taskId).lean();
     if (!task) return res.status(404).json({ message: 'Task not found' });
 
-    // Security check: is user related to task?
+    // Security check: enforce same-company tenant isolation + task role
+    const isSameTenant =
+      req.user.role === 'SuperAdmin' ||
+      String(task.companyId || '') === String(getCompanyId(req) || '');
+    if (!isSameTenant) return res.status(403).json({ message: 'Unauthorized' });
+
     const isHr = isHrRole(req.user.role);
     const isOwner = task.assignedTo.toString() === req.user._id.toString();
 
@@ -274,7 +288,7 @@ const downloadTaskAttachment = async (req, res) => {
       return res.status(403).json({ message: 'File not linked to task' });
     }
 
-    const fullPath = safeResolveUnderUploads(url.replace(/^uploads\//, ''));
+    const fullPath = await safeRealpathUnderUploads(url.replace(/^uploads\//, ''));
     return res.download(fullPath);
   } catch (err) {
     return res.status(500).json({ message: 'Download error' });

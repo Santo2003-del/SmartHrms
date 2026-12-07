@@ -1,22 +1,19 @@
 import React from "react";
 import { Link, useLocation } from "react-router-dom";
 import {
-  FaLayerGroup,
-  FaThLarge,
   FaUsers,
   FaTasks,
   FaBriefcase,
   FaUserCheck,
-  FaCalendarCheck,
-  FaSignOutAlt,
   FaCalendarAlt,
   FaUmbrellaBeach,
-  FaClipboardList,
+  FaSignOutAlt,
 } from "react-icons/fa";
 import { useAuth } from "../../context/AuthContext";
+import BrandLogo from "../Common/BrandLogo";
 import "../Company/CompanyLayout.css";
 
-const HrSidebar = () => {
+const HrSidebar = ({ isMobileOpen = false, onCloseMobile }) => {
   const { logout, user } = useAuth();
   const location = useLocation();
 
@@ -31,113 +28,73 @@ const HrSidebar = () => {
     return location.pathname === "/hr/dashboard" && currentTab === tab;
   };
 
-  const isPathActive = (path) => {
-    return location.pathname === path || location.pathname.startsWith(path + "/");
-  };
+  const isRecruitmentActive =
+    isHrTabActive("recruitment") || location.pathname.startsWith("/hr/recruitment/");
+
+  const isOnboardingActive =
+    isHrTabActive("onboarding") || location.pathname.startsWith("/hr/onboarding/");
 
   return (
-    <aside className="company-sidebar">
+    <aside className={`company-sidebar ${isMobileOpen ? "mobile-open" : ""}`}>
       {/* BRAND */}
-      <div className="sidebar-brand">
-        <div className="brand-icon" style={{ background: "#ea580c" }}>
-          <FaLayerGroup />
-        </div>
-        <div className="brand-text">
-          <h2>Smart<span>HRMS</span></h2>
-          <small style={{ fontSize: "0.68rem", color: "#ea580c", fontWeight: 700, letterSpacing: "0.5px", textTransform: "uppercase" }}>
-            HR Portal
-          </small>
-        </div>
+      <div className="sidebar-brand" style={{ flexDirection: "column", alignItems: "flex-start", justifyContent: "center", gap: 2 }}>
+        <BrandLogo variant="compact" size={28} />
+        <small style={{ fontSize: "0.66rem", color: "#F4510B", fontWeight: 700, letterSpacing: "0.5px", textTransform: "uppercase" }}>
+          HR Portal
+        </small>
       </div>
 
-      {/* MENU */}
+      {/* MENU - Single unique sidebar destination per module */}
       <nav className="sidebar-menu">
         <div className="menu-group">
-          <span className="menu-label">HR Management</span>
+          <span className="menu-label">HR Workspace</span>
 
           <Link
             to="/hr/dashboard?tab=employees"
+            onClick={onCloseMobile}
             className={`menu-item ${isHrTabActive("employees") ? "active" : ""}`}
           >
-            <FaUsers /> Directory
+            <FaUsers /> <span>Directory</span>
           </Link>
 
           <Link
             to="/hr/dashboard?tab=recruitment"
-            className={`menu-item ${isHrTabActive("recruitment") ? "active" : ""}`}
+            onClick={onCloseMobile}
+            className={`menu-item ${isRecruitmentActive ? "active" : ""}`}
           >
-            <FaBriefcase /> Recruitment
+            <FaBriefcase /> <span>Recruitment</span>
           </Link>
 
           <Link
             to="/hr/dashboard?tab=tasks"
-            className={`menu-item ${isHrTabActive("tasks") ? "active" : ""}`}
+            onClick={onCloseMobile}
+            className={`menu-item ${isHrTabActive("tasks") || location.pathname === "/hr/tasks" ? "active" : ""}`}
           >
-            <FaTasks /> Tasks
+            <FaTasks /> <span>Tasks</span>
           </Link>
 
           <Link
             to="/hr/dashboard?tab=leaves"
+            onClick={onCloseMobile}
             className={`menu-item ${isHrTabActive("leaves") ? "active" : ""}`}
           >
-            <FaCalendarAlt /> Leaves
+            <FaCalendarAlt /> <span>Leaves</span>
           </Link>
 
           <Link
             to="/hr/dashboard?tab=onboarding"
-            className={`menu-item ${isHrTabActive("onboarding") ? "active" : ""}`}
+            onClick={onCloseMobile}
+            className={`menu-item ${isOnboardingActive ? "active" : ""}`}
           >
-            <FaUserCheck /> Onboarding
+            <FaUserCheck /> <span>Onboarding</span>
           </Link>
 
           <Link
             to="/hr/dashboard?tab=holidays"
+            onClick={onCloseMobile}
             className={`menu-item ${isHrTabActive("holidays") ? "active" : ""}`}
           >
-            <FaUmbrellaBeach /> Holidays
-          </Link>
-        </div>
-
-        <div className="menu-group">
-          <span className="menu-label">Recruitment Pipeline</span>
-
-          <Link
-            to="/hr/recruitment/jobs"
-            className={`menu-item ${isPathActive("/hr/recruitment/jobs") ? "active" : ""}`}
-          >
-            <FaBriefcase /> Job Postings
-          </Link>
-
-          <Link
-            to="/hr/recruitment/applications"
-            className={`menu-item ${isPathActive("/hr/recruitment/applications") ? "active" : ""}`}
-          >
-            <FaUsers /> Applications
-          </Link>
-
-          <Link
-            to="/hr/recruitment/interviews"
-            className={`menu-item ${isPathActive("/hr/recruitment/interviews") ? "active" : ""}`}
-          >
-            <FaCalendarCheck /> Interviews
-          </Link>
-        </div>
-
-        <div className="menu-group">
-          <span className="menu-label">Onboarding Setup</span>
-
-          <Link
-            to="/hr/onboarding/templates"
-            className={`menu-item ${isPathActive("/hr/onboarding/templates") ? "active" : ""}`}
-          >
-            <FaClipboardList /> Templates
-          </Link>
-
-          <Link
-            to="/hr/onboarding/assignments"
-            className={`menu-item ${isPathActive("/hr/onboarding/assignments") ? "active" : ""}`}
-          >
-            <FaUserCheck /> Assignments
+            <FaUmbrellaBeach /> <span>Holidays</span>
           </Link>
         </div>
       </nav>

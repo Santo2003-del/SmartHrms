@@ -32,7 +32,10 @@ const taskStorage = multer.diskStorage({
 });
 
 const allowImage = (file) => {
-  return file.mimetype.startsWith('image/');
+  const allowedExt = ['.jpg', '.jpeg', '.png', '.webp'];
+  const allowedMime = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+  const ext = path.extname(file.originalname || '').toLowerCase();
+  return allowedExt.includes(ext) && allowedMime.includes(String(file.mimetype || '').toLowerCase());
 };
 
 const allowTaskFile = (file) => {

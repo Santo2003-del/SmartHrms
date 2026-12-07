@@ -6,7 +6,8 @@ const path = require("path");
 const Job = require("../models/Job");
 const Application = require("../models/Application");
 const Interview = require("../models/Interview");
-const { sha256File } = require("../utils/fileSecurity");
+const { sha256File, detectMagic, safeRealpathUnderUploads, safeUnlink } = require("../utils/fileSecurity");
+const { escapeRegex, cleanScalar } = require("../utils/securityHelpers");
 
 const HR_ROLES = new Set(["Admin", "CompanyAdmin", "SuperAdmin"]);
 const isHrRole = (role) => HR_ROLES.has(role);
@@ -47,6 +48,11 @@ const getUploadedResume = (req) => {
 
 const buildResumeMeta = async (file) => {
   if (!file?.path) return null;
+  const kind = detectMagic(file.path);
+  if (!["pdf", "zip"].includes(kind)) {
+    await safeUnlink(file.path);
+    throw new Error("Invalid resume file content. Only PDF or ZIP allowed.");
+  }
   const hash = await sha256File(file.path);
   return {
     url: relUploadPath(file.path),
@@ -63,19 +69,20 @@ const buildResumeMeta = async (file) => {
 // Public Jobs (with Pagination & Search)
 const listJobs = async (req, res) => {
   try {
-    const search = (req.query.search || "").trim();
+    const search = cleanScalar(req.query.search, 100);
 
     const q = {};
 
-    // Search logic (Title or Department)
+    // Search logic (Title or Department) - escaped against ReDoS
     if (search) {
-      const regex = new RegExp(search, "i");
+      const regex = new RegExp(escapeRegex(search), "i");
       q.$or = [{ title: regex }, { department: regex }];
     }
 
     // public list
     if (!req.user) {
-      if (req.query.companyId) q.companyId = req.query.companyId;
+      const companyIdQuery = cleanScalar(req.query.companyId, 40);
+      if (companyIdQuery && ensureObjectId(companyIdQuery)) q.companyId = companyIdQuery;
       q.status = "Open";
     } else {
       // HR list
@@ -86,6 +93,7 @@ const listJobs = async (req, res) => {
     const jobs = await Job.find(q)
       .populate("companyId", "companyName name")
       .sort({ createdAt: -1 })
+      .limit(200)
       .lean();
 
     return res.json(jobs);
@@ -97,8 +105,11 @@ const listJobs = async (req, res) => {
 
 const getJob = async (req, res) => {
   try {
-    const j = await Job.findById(req.params.id);
+    const j = await Job.findById(req.params.id).lean();
     if (!j) return res.status(404).json({ message: "Job not found" });
+    if (!req.user && j.status !== "Open") {
+      return res.status(404).json({ message: "Job not found" });
+    }
     return res.json(j);
   } catch (e) {
     return res.status(500).json({ message: "Server error" });
@@ -304,7 +315,31 @@ const createJob = async (req, res) => {
 const updateJob = async (req, res) => {
   try {
     const companyId = getCompanyIdForHr(req);
-    const job = await Job.findOneAndUpdate({ _id: req.params.id, companyId }, req.body, { new: true });
+    const allowedFields = [
+      "title",
+      "department",
+      "location",
+      "employmentType",
+      "openings",
+      "description",
+      "experience",
+      "passingYear",
+      "salaryRange",
+      "contactEmail",
+      "education",
+      "deadline",
+      "skills",
+      "status"
+    ];
+    const upd = {};
+    for (const key of allowedFields) {
+      if (req.body?.[key] !== undefined) upd[key] = req.body[key];
+    }
+    const job = await Job.findOneAndUpdate({ _id: req.params.id, companyId }, upd, {
+      new: true,
+      runValidators: true
+    });
+    if (!job) return res.status(404).json({ message: "Job not found" });
     return res.json({ message: "Updated", job });
   } catch (e) {
     return res.status(500).json({ message: "Server error" });
@@ -466,10 +501,27 @@ const updateInterview = async (req, res) => {
     const companyId = getCompanyIdForHr(req);
     const id = req.params.id;
 
-    const upd = { ...req.body };
+    const allowedFields = [
+      "scheduledAt",
+      "durationMinutes",
+      "mode",
+      "meetingLink",
+      "location",
+      "interviewers",
+      "status",
+      "notes",
+      "result"
+    ];
+    const upd = {};
+    for (const key of allowedFields) {
+      if (req.body?.[key] !== undefined) upd[key] = req.body[key];
+    }
     if (upd.scheduledAt) upd.scheduledAt = new Date(upd.scheduledAt);
 
-    const interview = await Interview.findOneAndUpdate({ _id: id, companyId }, upd, { new: true });
+    const interview = await Interview.findOneAndUpdate({ _id: id, companyId }, upd, {
+      new: true,
+      runValidators: true
+    });
     if (!interview) return res.status(404).json({ message: "Interview not found" });
 
     return res.json({ message: "Updated", interview });
@@ -566,6 +618,26 @@ const getCandidate = async (req, res) => {
   }
 };
 
+// ✅ Authenticated resume download (company-scoped HR only)
+const downloadResume = async (req, res) => {
+  try {
+    if (!isHrRole(req.user?.role)) return res.status(403).json({ message: "Access Denied" });
+
+    const companyId = getCompanyIdForHr(req);
+    const app = await Application.findOne({ _id: req.params.appId, companyId }).lean();
+    if (!app) return res.status(404).json({ message: "Application not found" });
+
+    const relUrl = app?.candidate?.resumeFile?.url;
+    if (!relUrl) return res.status(404).json({ message: "No resume uploaded" });
+
+    const fullPath = await safeRealpathUnderUploads(relUrl.replace(/^uploads\//, ""));
+    return res.download(fullPath, app?.candidate?.resumeFile?.name || path.basename(fullPath));
+  } catch (e) {
+    console.error("downloadResume error:", e);
+    return res.status(500).json({ message: "Failed to download resume" });
+  }
+};
+
 // ✅ Offline hire (NO employee creation)
 const hireApplicant = async (req, res) => {
   try {
@@ -620,4 +692,5 @@ module.exports = {
   // Candidates (HR derived)
   listCandidates,
   getCandidate,
+  downloadResume,
 };

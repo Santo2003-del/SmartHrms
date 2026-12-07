@@ -106,13 +106,14 @@ const StatCard = ({ title, value, icon, tone = "orange" }) => {
   );
 };
 
-const TabBtn = ({ active, onClick, icon, label, badge }) => (
-  <button className={`tab-btn ${active ? "active" : ""}`} onClick={onClick} type="button">
-    <span className="tab-ic">{icon}</span>
-    <span className="tab-label">{label}</span>
-    {badge ? <span className="tab-badge">{badge}</span> : null}
-  </button>
-);
+const TAB_LABELS = {
+  employees: "Employee Directory",
+  recruitment: "Recruitment Pipeline",
+  tasks: "Task Management",
+  leaves: "Leave Approvals",
+  onboarding: "Onboarding",
+  holidays: "Holiday Calendar",
+};
 
 const SubTabBtn = ({ active, onClick, icon, label, badge }) => (
   <button className={`subtab-btn ${active ? "active" : ""}`} onClick={onClick} type="button">
@@ -129,7 +130,6 @@ const Pill = ({ text, tone = "neutral" }) => (
 const HrAdminDashboard = () => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { logout } = useAuth();
 
   /* ================= STATE ================= */
   const { isLoaded: authLoaded } = useAuth();
@@ -880,17 +880,13 @@ const HrAdminDashboard = () => {
           </div>
           <div>
             <h1>HR Portal</h1>
-            <p>Admin Dashboard</p>
+            <p>{TAB_LABELS[activeTab] || "Admin Dashboard"}</p>
           </div>
         </div>
 
         <div className="header-actions">
           <button className="btn-refresh" onClick={() => fetchDashboardData(true)} disabled={syncing}>
             <FaSyncAlt className={syncing ? "spin" : ""} /> {syncing ? "Syncing…" : "Sync Data"}
-          </button>
-
-          <button className="btn-ghost" onClick={() => logout('/')} title="Logout" type="button">
-            Logout
           </button>
         </div>
       </header>
@@ -902,38 +898,7 @@ const HrAdminDashboard = () => {
         ))}
       </div>
 
-      {/* TOP TABS */}
-      <div className="tabs-wrapper">
-        <div className="tabs-container">
-          <TabBtn active={activeTab === "employees"} onClick={() => handleTabChange("employees")} icon={<FaUsers />} label="Directory" />
-          <TabBtn
-            active={activeTab === "recruitment"}
-            onClick={() => handleTabChange("recruitment")}
-            icon={<FaBriefcase />}
-            label="Recruitment"
-            badge={pendingApps}
-          />
-          <TabBtn active={activeTab === "tasks"} onClick={() => handleTabChange("tasks")} icon={<FaTasks />} label="Tasks" />
-          <TabBtn
-            active={activeTab === "leaves"}
-            onClick={() => handleTabChange("leaves")}
-            icon={<FaCalendarAlt />}
-            label="Leaves"
-            badge={pendingLeaves > 0 ? pendingLeaves : null}
-          />
-
-          <TabBtn
-            active={activeTab === "onboarding"}
-            onClick={() => handleTabChange("onboarding")}
-            icon={<FaLayerGroup />}
-            label="Onboarding"
-            badge={pendingOnboardingCount}
-          />
-          <TabBtn active={activeTab === "holidays"} onClick={() => handleTabChange("holidays")} icon={<FaUmbrellaBeach />} label="Holidays" />
-        </div>
-      </div>
-
-      {/* CONTENT */}
+      {/* CONTENT (controlled by single HrSidebar) */}
       <div className="content-panel animate-up">
         {/* ================= RECRUITMENT TAB (NOW WITH SUB-TABS + CRUD) ================= */}
         {activeTab === "recruitment" && (

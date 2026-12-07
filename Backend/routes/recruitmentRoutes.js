@@ -39,6 +39,7 @@ router.get("/jobs", authorize("Admin", "CompanyAdmin", "SuperAdmin"), controller
 // Candidates (derived)
 router.get("/candidates", authorize("Admin", "CompanyAdmin", "SuperAdmin"), controller.listCandidates);
 router.get("/candidate/:id", authorize("Admin", "CompanyAdmin", "SuperAdmin"), controller.getCandidate);
+router.get("/resume/:appId", authorize("Admin", "CompanyAdmin", "SuperAdmin"), controller.downloadResume);
 
 // Applications
 router.get("/applications", authorize("Admin", "CompanyAdmin", "SuperAdmin"), controller.listApplications);

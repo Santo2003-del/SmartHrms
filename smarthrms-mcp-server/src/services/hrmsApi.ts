@@ -60,7 +60,9 @@ export async function hrmsGet<T = any>(
       );
     }
     if (response.status === 403) {
-      throw new Error("Access denied by SmartHRMS (role or subscription issue).");
+      throw new Error(
+        data?.message || "Access denied by SmartHRMS (role or subscription issue)."
+      );
     }
     throw new Error(data?.message || `HRMS API error (${response.status})`);
   }

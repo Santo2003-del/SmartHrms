@@ -52,7 +52,8 @@ export function registerCompanyTools(server: McpServer) {
             name: data.company?.name,
             status: data.company?.status,
             subscriptionPlan: data.company?.subscriptionPlan,
-            subscriptionStatus: data.company?.subscriptionStatus
+            subscriptionStatus: data.company?.subscriptionStatus,
+            subscriptionExpiry: data.company?.subscriptionExpiry
           },
           statistics: {
             totalEmployees: data.stats?.totalEmployees ?? 0,

@@ -24,6 +24,7 @@ export interface HrmsCompanyProfileResponse {
     status?: string;
     subscriptionPlan?: string;
     subscriptionStatus?: string;
+    subscriptionExpiry?: string;
   };
   stats?: {
     totalEmployees?: number;

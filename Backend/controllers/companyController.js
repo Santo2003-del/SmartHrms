@@ -1,10 +1,12 @@
 // Backend/controllers/companyController.js
+const mongoose = require('mongoose');
 const Company = require('../models/Company');
 const User = require('../models/User');
 const Expense = require('../models/Expense');
 const Ticket = require('../models/Ticket');
 const Inquiry = require('../models/Inquiry');
 const sendEmail = require('../utils/sendEmail');
+const { invalidateCompanyCache } = require('../middleware/authMiddleware');
 
 /* ---------------- Helpers ---------------- */
 const isHrRole = (role) => ['Admin', 'CompanyAdmin', 'SuperAdmin'].includes(role);
@@ -78,8 +80,25 @@ const getCompanyProfile = async (req, res) => {
       User.countDocuments({ companyId, role: 'Employee', isDeleted: { $ne: true } }),
       User.countDocuments({ companyId, role: 'Admin', isDeleted: { $ne: true } }),
 
-      // Fetch all active employees to calculate total salary
-      User.find({ companyId, role: 'Employee', status: 'Active', isDeleted: { $ne: true } }).select('basicSalary salary'),
+      // Fetch all active employees to calculate total salary via DB aggregation (scales to thousands of staff)
+      User.aggregate([
+        {
+          $match: {
+            companyId: new mongoose.Types.ObjectId(String(companyId)),
+            role: 'Employee',
+            status: 'Active',
+            isDeleted: { $ne: true }
+          }
+        },
+        {
+          $group: {
+            _id: null,
+            totalSalary: {
+              $sum: { $ifNull: ['$basicSalary', { $ifNull: ['$salary', 0] }] }
+            }
+          }
+        }
+      ]),
 
       // Fetch recent custom expenses for UI list
       Expense.find({ companyId }).sort({ date: -1 }).limit(20).lean(),
@@ -88,7 +107,7 @@ const getCompanyProfile = async (req, res) => {
       Expense.aggregate([
         {
           $match: {
-            companyId: typeof companyId === 'string' ? new require('mongoose').Types.ObjectId(companyId) : companyId,
+            companyId: new mongoose.Types.ObjectId(String(companyId)),
             date: { $gte: startOfMonth, $lte: endOfMonth }
           }
         },
@@ -96,10 +115,7 @@ const getCompanyProfile = async (req, res) => {
       ])
     ]);
 
-    // Calculate total employee salary expenditure (Company-wide monthly)
-    const totalSalaryExpense = activeEmployees.reduce((sum, emp) => {
-      return sum + (Number(emp.basicSalary || emp.salary) || 0);
-    }, 0);
+    const totalSalaryExpense = activeEmployees?.[0]?.totalSalary || 0;
 
     // Use aggregated result for accuracy
     const totalCustomExpense = monthlyExpenseAgg[0]?.total || 0;
@@ -165,15 +181,33 @@ const updateCompanyProfile = async (req, res) => {
     if (typeof updates.salarySlipSettings === 'string') updates.salarySlipSettings = safeJsonParse(updates.salarySlipSettings, {});
 
     if (updates.salarySlipSettings && typeof updates.salarySlipSettings === 'object') {
-      if (updates.logo && !updates.salarySlipSettings.logo) {
-        updates.salarySlipSettings.logo = updates.logo;
+      // Never duplicate company.logo or allow inline base64 strings inside DB
+      delete updates.salarySlipSettings.logo;
+      const sig = updates.salarySlipSettings.signature;
+      if (typeof sig === 'string' && (/^data:/i.test(sig.trim()) || sig.length > 350)) {
+        delete updates.salarySlipSettings.signature;
       }
     }
 
-    // 🔒 Security: block fields (SuperAdmin only)
-    delete updates.status;
-    delete updates.maxHrAdmins;
-    delete updates.hrLimitRequest;
+    // Never allow inline base64 data URIs or oversized strings in Company.logo
+    if (typeof updates.logo === 'string' && (/^data:/i.test(updates.logo.trim()) || updates.logo.length > 350)) {
+      delete updates.logo;
+    }
+
+    // 🔒 Security: explicit allowlist (block subscription/plan/status/hrLimit mass assignment)
+    const allowedTopLevel = [
+      'name',
+      'logo',
+      'location',
+      'officeTiming',
+      'attendancePolicy',
+      'salarySlipSettings'
+    ];
+    for (const key of Object.keys(updates)) {
+      if (!allowedTopLevel.includes(key)) {
+        delete updates[key];
+      }
+    }
 
     // ✅ sanitize officeTiming
     if (updates.officeTiming && typeof updates.officeTiming === 'object') {
@@ -239,6 +273,7 @@ const updateCompanyProfile = async (req, res) => {
     }
 
     const company = await Company.findByIdAndUpdate(companyId, updates, { new: true });
+    invalidateCompanyCache(companyId);
     res.status(200).json({ message: "Profile & Settings Updated ✅", company });
   } catch (error) {
     console.error("updateCompanyProfile error:", error);
@@ -370,7 +405,9 @@ const getAllEmployees = async (req, res) => {
 
     const employees = await User.find({ companyId, role: 'Employee', isDeleted: { $ne: true } })
       .select('-password -faceDescriptor -faceDescriptorVec')
-      .sort({ createdAt: -1 });
+      .sort({ createdAt: -1 })
+      .limit(500)
+      .lean();
 
     res.json(employees);
   } catch (e) {
@@ -393,7 +430,9 @@ const getCompanyHRs = async (req, res) => {
 
     const hrs = await User.find({ companyId, role: 'Admin', isDeleted: { $ne: true } })
       .select('-password -faceDescriptor -faceDescriptorVec')
-      .sort({ createdAt: -1 });
+      .sort({ createdAt: -1 })
+      .limit(200)
+      .lean();
 
     res.json(hrs);
   } catch (e) {
@@ -417,6 +456,15 @@ const updateCompanyUser = async (req, res) => {
       return res.status(403).json({ message: "Access denied" });
     }
 
+    // Security: HR (Admin) cannot modify or reset passwords of CompanyAdmin / SuperAdmin
+    if (
+      req.user.role !== 'SuperAdmin' &&
+      req.user.role !== 'CompanyAdmin' &&
+      ['CompanyAdmin', 'SuperAdmin'].includes(userToCheck.role)
+    ) {
+      return res.status(403).json({ message: "Only SuperAdmin or Owner can modify this account" });
+    }
+
     if (name) userToCheck.name = String(name).trim();
     if (email) userToCheck.email = String(email).toLowerCase().trim();
     if (mobile) userToCheck.mobile = String(mobile).trim();
@@ -425,6 +473,7 @@ const updateCompanyUser = async (req, res) => {
     // Password reset (optional)
     if (password && String(password).trim().length >= 6) {
       userToCheck.password = String(password);
+      userToCheck.passwordChangedAt = new Date();
     }
 
     await userToCheck.save();
@@ -469,8 +518,8 @@ const approveEmployee = async (req, res) => {
 const requestRenewal = async (req, res) => {
   try {
     const companyId = req.user.companyId;
-    const { plan, notes } = req.body;
-    
+    const { plan, paymentRef, notes } = req.body || {};
+
     if (!companyId) return res.status(400).json({ message: "Company ID required" });
     if (!plan) return res.status(400).json({ message: "Plan is required" });
 
@@ -478,32 +527,42 @@ const requestRenewal = async (req, res) => {
     if (!company) return res.status(404).json({ message: "Company not found" });
 
     const owner = await User.findOne({ companyId, role: 'CompanyAdmin' });
-    
+    const cleanRef = paymentRef ? clampStr(paymentRef, 120) : '';
+    const nextStatus = cleanRef ? 'Payment Under Verification' : 'Renewal Requested';
+
     // Check if there is already a pending renewal inquiry
-    let inq = await Inquiry.findOne({ companyId, status: { $in: ['Renewal Requested', 'Payment Requested', 'Payment Under Verification'] } });
+    let inq = await Inquiry.findOne({
+      companyId,
+      status: { $in: ['Renewal Requested', 'Payment Requested', 'Payment Under Verification'] }
+    });
 
     if (!inq) {
-      // Create a new inquiry for renewal
       inq = new Inquiry({
         companyName: company.name,
-        contactPerson: owner ? owner.name : 'Unknown',
+        contactPerson: owner ? owner.name : 'Owner',
         email: company.email,
         mobile: owner ? owner.mobile : '0000000000',
         companyId: company._id,
-        plan: plan,
-        notes: notes || 'Renewal Request',
-        status: 'Renewal Requested'
+        plan: clampStr(plan, 60),
+        paymentRef: cleanRef || undefined,
+        notes: clampStr(notes || 'Offline renewal request', 500),
+        status: nextStatus
       });
       await inq.save();
     } else {
-      // Update existing
-      inq.plan = plan;
-      inq.notes = notes || inq.notes;
-      inq.status = 'Renewal Requested';
+      inq.plan = clampStr(plan, 60);
+      if (cleanRef) inq.paymentRef = cleanRef;
+      if (notes) inq.notes = clampStr(notes, 500);
+      inq.status = nextStatus;
       await inq.save();
     }
 
-    res.json({ message: "Renewal request submitted successfully", status: "Renewal Requested" });
+    res.json({
+      message: cleanRef
+        ? "Offline payment reference submitted. Awaiting SuperAdmin confirmation."
+        : "Renewal request submitted. Complete offline payment so SuperAdmin can activate your plan.",
+      status: nextStatus
+    });
   } catch (err) {
     console.error("requestRenewal error:", err);
     res.status(500).json({ message: "Failed to submit renewal request" });

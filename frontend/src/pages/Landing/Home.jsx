@@ -1,876 +1,625 @@
-import React from "react";
+import React, { useState } from "react";
 import { Link } from "react-router-dom";
-import { motion } from "framer-motion";
 import {
-  FaFingerprint, FaMoneyCheckAlt, FaMapMarkedAlt, FaChartLine, FaCogs, FaHeadset,
-  FaCheckCircle, FaQuoteLeft, FaAws, FaMicrosoft, FaBook
-} from "react-icons/fa";
-import { SiZoom, SiQuickbooks, SiSalesforce, SiAsana, SiSlack, SiGoogle } from "react-icons/si";
+  LuArrowRight,
+  LuCalendarCheck,
+  LuCheck,
+  LuChevronDown,
+  LuClock,
+  LuFileSpreadsheet,
+  LuLayers,
+  LuLock,
+  LuMapPin,
+  LuScanFace,
+  LuShieldCheck,
+  LuUsers
+} from "react-icons/lu";
+import SeoHead from "../../components/Common/SeoHead";
+import { PRICING_PLANS } from "../../config/pricingData";
+import {
+  AnalyticsVisual,
+  BiometricVisual,
+  GeofenceVisual,
+  HeroShowcase,
+  PayrollVisual
+} from "../../components/Landing/VisualShowcase";
 
-// --- Assets / Placeholders (High Quality) ---
-const heroImage = "https://images.unsplash.com/photo-1551288049-bebda4e38f71?q=80&w=2070&auto=format&fit=crop";
-const aboutImage = "https://images.unsplash.com/photo-1522071820081-009f0129c71c?q=80&w=2070&auto=format&fit=crop";
-const featureImg1 = "https://images.unsplash.com/photo-1550751827-4bd374c3f58b?q=80&w=2070&auto=format&fit=crop"; // Biometrics / Cyber
-const featureImg2 = "https://images.unsplash.com/photo-1460925895917-afdab827c52f?q=80&w=2015&auto=format&fit=crop"; // Analytics / Dashboard
+const FAQS = [
+  {
+    q: "How does multi-tenant company isolation work in SmartHrms?",
+    a: "Each organization gets its own CompanyAdmin workspace scoped strictly by companyId across employees, attendance logs, leaves, tasks, recruitment, onboarding, and expenses."
+  },
+  {
+    q: "Can employees mark attendance using facial verification?",
+    a: "Yes. Employees register with webcam facial descriptors and verify check-ins via Euclidean 128-D matching, while HR Admins can configure policy options per company."
+  },
+  {
+    q: "Does SmartHrms generate downloadable salary slips?",
+    a: "Yes. HR Admins can calculate monthly salaries factoring present days, half-days, unpaid leaves, PF, PT, and TDS settings and export branded PDF salary slips."
+  },
+  {
+    q: "How can our organization get started?",
+    a: "Submit an organization inquiry on the Partner With Us page with your preferred plan. Once approved by SuperAdmin, your CompanyAdmin account is provisioned automatically."
+  }
+];
 
 const Home = () => {
-  // --- Animation Variants ---
-  const fadeInUp = {
-    hidden: { opacity: 0, y: 30 },
-    visible: { opacity: 1, y: 0, transition: { duration: 0.6, ease: "easeOut" } }
-  };
+  const [openFaq, setOpenFaq] = useState(0);
 
-  const staggerContainer = {
-    hidden: { opacity: 0 },
-    visible: { opacity: 1, transition: { staggerChildren: 0.1 } }
+  const schema = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        name: "SmartHrms",
+        url: "https://smarthrms.cloud",
+        email: "reportsinsider@gmail.com",
+        address: {
+          "@type": "PostalAddress",
+          streetAddress: "Office No: 301 Ashwamedh Building, Veerbhadra Nagar, Baner",
+          addressLocality: "Pune",
+          addressRegion: "Maharashtra",
+          postalCode: "411045",
+          addressCountry: "IN"
+        }
+      },
+      {
+        "@type": "SoftwareApplication",
+        name: "SmartHrms",
+        applicationCategory: "BusinessApplication",
+        operatingSystem: "Web",
+        offers: {
+          "@type": "Offer",
+          price: "0",
+          priceCurrency: "INR"
+        }
+      }
+    ]
   };
 
   return (
-    <div style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", overflowX: "hidden", backgroundColor: "#050505", color: "#ffffff" }}>
+    <div style={{ background: "#FFFFFF", color: "#172033" }}>
+      <SeoHead
+        title="People Operations, Made Simpler"
+        description="SmartHrms unites biometric face attendance, payroll automation, leave approvals, recruitment, onboarding, and multi-tenant HR operations in one enterprise platform."
+        path="/"
+        jsonLd={schema}
+      />
 
-      {/* =========================================================
-          HERO SECTION (Dark Neon Theme)
-         ========================================================= */}
-      <section style={{
-        position: "relative",
-        minHeight: "100vh",
-        display: "flex",
-        alignItems: "center",
-        background: "#050505",
-        overflow: "visible",
-        paddingTop: "120px",
-        paddingBottom: "100px"
-      }}>
-        {/* Neon Grid Pattern */}
-        <div style={{
-          position: "absolute",
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: 0,
-          backgroundImage: `
-            linear-gradient(rgba(0, 255, 157, 0.05) 1px, transparent 1px),
-            linear-gradient(90deg, rgba(0, 255, 157, 0.05) 1px, transparent 1px)
-          `,
-          backgroundSize: "60px 60px",
-          maskImage: "radial-gradient(circle at 50% 50%, black, transparent 80%)",
-          zIndex: 0
-        }} />
+      {/* 1. HERO SECTION */}
+      <section className="sh-hero-section">
+        <div className="sh-container sh-split-grid">
+          <div>
+            <span className="sh-eyebrow">Modern HRMS Platform</span>
+            <h1 className="sh-h1" style={{ marginTop: 18 }}>
+              People Operations, <span className="sh-accent">Made Simpler.</span>
+            </h1>
+            <p className="sh-lead" style={{ margin: "20px 0 28px", maxWidth: 540 }}>
+              Manage biometric attendance, configurable work policies, payroll automation, leaves,
+              hiring, and onboarding in one enterprise SaaS HRMS platform built for clarity and speed.
+            </p>
 
-        {/* Ambient Glows */}
-        <div style={{ position: "absolute", top: "15%", right: "15%", width: "500px", height: "500px", background: "rgba(0, 255, 157, 0.15)", borderRadius: "50%", filter: "blur(150px)", zIndex: 0 }} />
-        <div style={{ position: "absolute", bottom: "10%", left: "5%", width: "600px", height: "600px", background: "rgba(0, 198, 255, 0.1)", borderRadius: "50%", filter: "blur(180px)", zIndex: 0 }} />
+            <div className="sh-cta-row">
+              <Link to="/partner-with-us" className="sh-btn-primary">
+                Book a Demo <LuArrowRight size={17} />
+              </Link>
+              <Link to="/features" className="sh-btn-secondary">
+                Explore Platform
+              </Link>
+            </div>
 
-        <div className="container" style={{ width: "95%", maxWidth: "1440px", margin: "0 auto", position: "relative", zIndex: 2, display: "grid", gridTemplateColumns: "1.1fr 0.9fr", gap: "2rem", alignItems: "center" }}>
+            <div className="sh-hero-checks">
+              {[
+                "Company-Isolated Multi-Tenancy",
+                "128-D Face Attendance",
+                "Automated PDF Salary Slips"
+              ].map((item) => (
+                <span key={item}>
+                  <LuCheck size={15} color="#F4510B" /> {item}
+                </span>
+              ))}
+            </div>
+          </div>
 
-          <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={staggerContainer}>
-            <motion.div variants={fadeInUp} style={{ marginBottom: "2.5rem" }}>
-              <div style={{
-                background: "rgba(0, 255, 157, 0.05)",
-                color: "#00ff9d",
-                border: "1px solid rgba(0, 255, 157, 0.2)",
-                padding: "10px 24px",
-                borderRadius: "100px",
-                fontSize: "0.8rem",
-                fontWeight: "700",
-                letterSpacing: "2px",
-                textTransform: "uppercase",
+          <div>
+            <HeroShowcase />
+          </div>
+        </div>
+      </section>
+
+      {/* 2. ARCHITECTURE / CAPABILITY STRIP */}
+      <section style={{ borderTop: "1px solid #EAE5E0", borderBottom: "1px solid #EAE5E0", background: "#FFF9F5", padding: "32px 0" }}>
+        <div className="sh-container">
+          <div style={{ textAlign: "center", fontSize: 12, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: "#64748B", marginBottom: 18 }}>
+            Engineered For Growing Organizations & Multi-Role HR Teams
+          </div>
+          <div className="sh-pillars-strip">
+            {[
+              { icon: LuShieldCheck, label: "4-Tier Role Isolation (SuperAdmin, Owner, HR, Staff)" },
+              { icon: LuScanFace, label: "Browser Face Verification & Audit Logs" },
+              { icon: LuClock, label: "Timezone-Accurate Shift & Leave Rules" },
+              { icon: LuFileSpreadsheet, label: "Branded Payroll & Expenditure Reports" }
+            ].map((item) => {
+              const Icon = item.icon;
+              return (
+                <div key={item.label} className="sh-pillar-pill">
+                  <Icon size={17} color="#F4510B" style={{ flexShrink: 0 }} />
+                  <span>{item.label}</span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* 3. CORE PLATFORM MODULES */}
+      <section className="sh-section">
+        <div className="sh-container">
+          <div style={{ maxWidth: 660, margin: "0 auto 48px", textAlign: "center" }}>
+            <span className="sh-eyebrow">Core Platform</span>
+            <h2 className="sh-h2" style={{ marginTop: 14 }}>
+              Every HR Workflow In <span className="sh-accent">One Connected System</span>
+            </h2>
+            <p className="sh-lead" style={{ marginTop: 12 }}>
+              Built around your actual operational cycle — from candidate application and onboarding checklists to daily attendance and monthly payroll slips.
+            </p>
+          </div>
+
+          <div className="sh-four-grid">
+            {[
+              {
+                icon: LuScanFace,
+                title: "Biometric Attendance",
+                desc: "Webcam facial verification paired with timestamps, break timers, and daily morning/evening work summaries."
+              },
+              {
+                icon: LuMapPin,
+                title: "Flexible Attendance Policies",
+                desc: "Support Face Only, Wi-Fi/IP validation, QR codes, manual HR overrides, and WFH approvals per company policy."
+              },
+              {
+                icon: LuFileSpreadsheet,
+                title: "Payroll & PDF Slips",
+                desc: "Calculate net pay from attendance days and leaves with configurable PF, PT, TDS, and branded signatory PDF slips."
+              },
+              {
+                icon: LuCalendarCheck,
+                title: "Leaves & Holiday Calendar",
+                desc: "Paid, Unpaid, Sick, Casual, and WFH leave workflows with instant HR approval tracking."
+              },
+              {
+                icon: LuUsers,
+                title: "Recruitment & Careers",
+                desc: "Public company job board, Track ID application status lookups, interview scheduling, and pipeline stages."
+              },
+              {
+                icon: LuLayers,
+                title: "Tasks & Onboarding",
+                desc: "Reusable onboarding checklists plus task assignments with secure attachments and status reviews."
+              },
+              {
+                icon: LuLock,
+                title: "Multi-Tenant Security",
+                desc: "Strict company-scoped queries, JWT auth, rate-limited endpoints, and magic-byte verified file uploads."
+              },
+              {
+                icon: LuShieldCheck,
+                title: "Subscription Controls",
+                desc: "Built-in seat limits, renewal workflows, and SuperAdmin company provisioning."
+              }
+            ].map((feat) => {
+              const Icon = feat.icon;
+              return (
+                <div key={feat.title} className="sh-card-interactive" style={{ padding: 24 }}>
+                  <div className="sh-icon-box">
+                    <Icon size={20} color="#F4510B" />
+                  </div>
+                  <h3 className="sh-h3" style={{ marginTop: 16 }}>{feat.title}</h3>
+                  <p style={{ margin: "8px 0 0", fontSize: "0.92rem", color: "#64748B", lineHeight: 1.6 }}>
+                    {feat.desc}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* 4. SPLIT SPOTLIGHT: BIOMETRIC & POLICY */}
+      <section className="sh-section-alt">
+        <div className="sh-container sh-split-grid" style={{ gap: 56 }}>
+          <div>
+            <BiometricVisual />
+          </div>
+          <div>
+            <span className="sh-eyebrow">Biometric & Shift Control</span>
+            <h2 className="sh-h2" style={{ marginTop: 14 }}>
+              Accurate Check-Ins Without Legacy Hardware Hassle
+            </h2>
+            <p className="sh-lead" style={{ margin: "16px 0 22px" }}>
+              Employees verify identity directly through standard browser webcams using 128-dimensional face descriptors, automatically aligned to each company's timezone.
+            </p>
+            <ul className="sh-check-list">
+              <li><LuCheck size={17} color="#059669" /> Enforced on both Punch-In and Punch-Out when required by company policy</li>
+              <li><LuCheck size={17} color="#059669" /> Built-in Break Start/End tracking and net work-hours calculation</li>
+              <li><LuCheck size={17} color="#059669" /> Morning plan and end-of-day Daily Work Report capture</li>
+            </ul>
+            <div style={{ marginTop: 26 }}>
+              <Link to="/features" className="sh-btn-secondary">
+                See Attendance Features <LuArrowRight size={16} />
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 5. SPLIT SPOTLIGHT: PAYROLL & GEO POLICIES */}
+      <section className="sh-section">
+        <div className="sh-container sh-split-grid" style={{ gap: 56 }}>
+          <div>
+            <span className="sh-eyebrow">Payroll & Workforce Rules</span>
+            <h2 className="sh-h2" style={{ marginTop: 14 }}>
+              Transparent Payroll Linked Directly To Attendance
+            </h2>
+            <p className="sh-lead" style={{ margin: "16px 0 22px" }}>
+              Eliminate manual spreadsheet reconciliation. SmartHrms connects verified working days, approved leaves, custom company expenses, and statutory settings into exportable payslips.
+            </p>
+            <ul className="sh-check-list">
+              <li><LuCheck size={17} color="#059669" /> Custom company logo, address, CIN/GSTIN, and signatory on salary slips</li>
+              <li><LuCheck size={17} color="#059669" /> Monthly company expenditure tracking with PDF report exports</li>
+              <li><LuCheck size={17} color="#059669" /> Configurable work hours, half-day thresholds, and office timings</li>
+            </ul>
+          </div>
+          <div>
+            <PayrollVisual />
+          </div>
+        </div>
+      </section>
+
+      {/* 6. SPLIT SPOTLIGHT: ANALYTICS & HYBRID */}
+      <section className="sh-section-alt">
+        <div className="sh-container sh-two-col-visuals">
+          <div>
+            <h2 className="sh-h2" style={{ marginBottom: 12 }}>Hybrid & Field Readiness</h2>
+            <p style={{ color: "#64748B", marginBottom: 20 }}>
+              Support distributed and on-site teams using flexible attendance rules, WFH requests, and per-tenant company configuration.
+            </p>
+            <GeofenceVisual />
+          </div>
+          <div>
+            <h2 className="sh-h2" style={{ marginBottom: 12 }}>Expenditure & Workforce Insights</h2>
+            <p style={{ color: "#64748B", marginBottom: 20 }}>
+              Monitor monthly payroll liabilities alongside custom operating expenses with database-backed aggregations.
+            </p>
+            <AnalyticsVisual />
+          </div>
+        </div>
+      </section>
+
+      {/* 7. IMPLEMENTATION PROCESS */}
+      <section className="sh-section">
+        <div className="sh-container">
+          <div style={{ textAlign: "center", maxWidth: 640, margin: "0 auto 44px" }}>
+            <span className="sh-eyebrow">Rollout Workflow</span>
+            <h2 className="sh-h2" style={{ marginTop: 14 }}>Go Live In Four Structured Steps</h2>
+          </div>
+          <div className="sh-four-grid">
+            {[
+              { num: "01", title: "Submit Inquiry", text: "Choose your plan on Partner With Us and submit organization & timing details." },
+              { num: "02", title: "Workspace Provisioned", text: "SuperAdmin approves and provisions your isolated CompanyAdmin workspace." },
+              { num: "03", title: "Configure & Onboard", text: "Set holidays, attendance policy, add HR admins, and share employee signup." },
+              { num: "04", title: "Daily Operations", text: "Track attendance, review leaves & tasks, and generate monthly salary slips." }
+            ].map((step) => (
+              <div key={step.num} className="sh-card" style={{ padding: 24 }}>
+                <div style={{ fontSize: "1.5rem", fontWeight: 800, color: "#F4510B" }}>{step.num}</div>
+                <h3 className="sh-h3" style={{ marginTop: 10 }}>{step.title}</h3>
+                <p style={{ margin: "8px 0 0", fontSize: "0.92rem", color: "#64748B" }}>{step.text}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 8. PRICING PREVIEW */}
+      <section id="pricing" className="sh-section-alt">
+        <div className="sh-container">
+          <div style={{ textAlign: "center", maxWidth: 640, margin: "0 auto 48px" }}>
+            <span className="sh-eyebrow">Simple, Transparent Pricing</span>
+            <h2 className="sh-h2" style={{ marginTop: 14 }}>Choose The Right Plan For Your Team</h2>
+            <p className="sh-lead" style={{ marginTop: 12 }}>
+              Start with a Free Trial or select our Quarterly or Annual plans directly when registering your organization.
+            </p>
+          </div>
+
+          <div className="sh-pricing-grid">
+            {PRICING_PLANS.map((plan) => (
+              <div
+                key={plan.id}
+                className="sh-card"
+                style={{
+                  padding: 26,
+                  display: "flex",
+                  flexDirection: "column",
+                  border: plan.highlighted ? "2px solid #F4510B" : "1px solid #EAE5E0",
+                  position: "relative",
+                  boxShadow: plan.highlighted ? "0 18px 36px -12px rgba(244, 81, 11, 0.22)" : undefined
+                }}
+              >
+                {plan.highlighted && (
+                  <span
+                    style={{
+                      position: "absolute",
+                      top: -12,
+                      left: 24,
+                      background: "#F4510B",
+                      color: "#FFFFFF",
+                      fontSize: 11,
+                      fontWeight: 800,
+                      padding: "4px 12px",
+                      borderRadius: 999,
+                      textTransform: "uppercase"
+                    }}
+                  >
+                    {plan.badge}
+                  </span>
+                )}
+                <div style={{ fontSize: "1.1rem", fontWeight: 800, color: "#172033" }}>{plan.name}</div>
+                <p style={{ fontSize: "0.86rem", color: "#64748B", minHeight: 40, margin: "6px 0 16px" }}>
+                  {plan.tagline}
+                </p>
+                <div style={{ fontSize: "2.1rem", fontWeight: 800, color: "#172033", lineHeight: 1.1 }}>
+                  {plan.price}
+                </div>
+                <div style={{ fontSize: "0.85rem", color: "#64748B", marginTop: 4 }}>{plan.period}</div>
+                {plan.strikePrice && (
+                  <div style={{ fontSize: "0.82rem", color: "#059669", fontWeight: 700, marginTop: 6 }}>
+                    <span style={{ textDecoration: "line-through", color: "#94A3B8", marginRight: 8 }}>
+                      {plan.strikePrice}
+                    </span>
+                    {plan.savingsText}
+                  </div>
+                )}
+                <ul style={{ listStyle: "none", padding: 0, margin: "20px 0 24px", display: "grid", gap: 10, flex: 1 }}>
+                  {plan.features.map((f) => (
+                    <li key={f} style={{ display: "flex", alignItems: "flex-start", gap: 8, fontSize: "0.88rem", color: "#334155" }}>
+                      <LuCheck size={16} color="#F4510B" style={{ marginTop: 3, flexShrink: 0 }} />
+                      <span>{f}</span>
+                    </li>
+                  ))}
+                </ul>
+                <Link
+                  to={plan.to}
+                  className={plan.highlighted ? "sh-btn-primary" : "sh-btn-secondary"}
+                  style={{ width: "100%" }}
+                >
+                  {plan.ctaLabel}
+                </Link>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 9. FAQ */}
+      <section className="sh-section">
+        <div className="sh-container" style={{ maxWidth: 860 }}>
+          <div style={{ textAlign: "center", marginBottom: 40 }}>
+            <span className="sh-eyebrow">FAQ</span>
+            <h2 className="sh-h2" style={{ marginTop: 12 }}>Frequently Asked Questions</h2>
+          </div>
+
+          <div style={{ display: "grid", gap: 12 }}>
+            {FAQS.map((item, idx) => {
+              const isOpen = openFaq === idx;
+              return (
+                <div key={item.q} className="sh-card" style={{ overflow: "hidden" }}>
+                  <button
+                    type="button"
+                    onClick={() => setOpenFaq(isOpen ? -1 : idx)}
+                    aria-expanded={isOpen}
+                    style={{
+                      width: "100%",
+                      padding: "18px 22px",
+                      background: "#FFFFFF",
+                      border: "none",
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      gap: 12,
+                      textAlign: "left",
+                      cursor: "pointer",
+                      fontFamily: "inherit",
+                      fontSize: "1rem",
+                      fontWeight: 700,
+                      color: "#172033"
+                    }}
+                  >
+                    <span>{item.q}</span>
+                    <LuChevronDown
+                      size={18}
+                      style={{
+                        transform: isOpen ? "rotate(180deg)" : "rotate(0deg)",
+                        transition: "transform 0.2s ease",
+                        color: "#F4510B",
+                        flexShrink: 0
+                      }}
+                    />
+                  </button>
+                  {isOpen && (
+                    <div style={{ padding: "0 22px 18px", color: "#64748B", fontSize: "0.94rem", lineHeight: 1.65 }}>
+                      {item.a}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* 10. FINAL CONVERSION BANNER */}
+      <section style={{ padding: "0 24px 84px" }}>
+        <div
+          className="sh-container"
+          style={{
+            background: "linear-gradient(135deg, #F4510B 0%, #FF7A32 100%)",
+            borderRadius: 22,
+            padding: "56px 32px",
+            color: "#FFFFFF",
+            textAlign: "center"
+          }}
+        >
+          <h2 style={{ margin: 0, fontSize: "clamp(1.75rem, 3.2vw, 2.5rem)", fontWeight: 800 }}>
+            Ready To Streamline Your Workforce Operations?
+          </h2>
+          <p style={{ margin: "14px auto 28px", maxWidth: 620, fontSize: "1.05rem", color: "#FFF1E8" }}>
+            Provision your organization workspace or speak with our support team to get started with SmartHrms.
+          </p>
+          <div style={{ display: "flex", gap: 14, justifyContent: "center", flexWrap: "wrap" }}>
+            <Link
+              to="/partner-with-us"
+              style={{
+                background: "#FFFFFF",
+                color: "#F4510B",
+                padding: "13px 26px",
+                borderRadius: 10,
+                fontWeight: 800,
+                textDecoration: "none",
                 display: "inline-flex",
                 alignItems: "center",
-                gap: "10px",
-                boxShadow: "0 0 30px rgba(0, 255, 157, 0.1)"
-              }}>
-                <span style={{ width: "8px", height: "8px", background: "#00ff9d", borderRadius: "50%", boxShadow: "0 0 10px #00ff9d" }}></span>
-                Global Market Vision
-              </div>
-            </motion.div>
-
-            <motion.h1 variants={fadeInUp} style={{
-              fontSize: "clamp(3.5rem, 6vw, 5.2rem)",
-              fontWeight: "900",
-              lineHeight: "1.05",
-              marginBottom: "2rem",
-              color: "#fff",
-              letterSpacing: "-2px"
-            }}>
-              The AI-Powered <br />
-              <span style={{
-                background: "linear-gradient(135deg, #00ff9d 0%, #00c6ff 100%)",
-                WebkitBackgroundClip: "text",
-                WebkitTextFillColor: "transparent",
-                filter: "drop-shadow(0 0 20px rgba(0, 255, 157, 0.2))"
-              }}>Workforce OS.</span>
-            </motion.h1>
-
-            <motion.p variants={fadeInUp} style={{ fontSize: "1.25rem", color: "#94a3b8", lineHeight: "1.7", marginBottom: "3.5rem", maxWidth: "620px", fontWeight: "500" }}>
-              Experience the next generation of HR. Real-time biometrics, automated payroll, and predictive people analytics—all in one intelligent ecosystem.
-            </motion.p>
-
-            <motion.div variants={fadeInUp} className="hero-btns" style={{ display: "flex", gap: "1.5rem", flexWrap: "wrap" }}>
-              <Link to="/partner-with-us" style={{ textDecoration: "none" }}>
-                <motion.button
-                  whileHover={{ scale: 1.02, boxShadow: "0 0 40px rgba(0, 255, 157, 0.4)" }}
-                  whileTap={{ scale: 0.98 }}
-                  style={{
-                    padding: "20px 48px",
-                    background: "#00ff9d",
-                    color: "#000",
-                    border: "none",
-                    borderRadius: "16px",
-                    fontSize: "1.1rem",
-                    fontWeight: "800",
-                    cursor: "pointer",
-                    textTransform: "uppercase",
-                    letterSpacing: "1px",
-                    transition: "all 0.3s ease"
-                  }}
-                >
-                  Get Started
-                </motion.button>
-              </Link>
-              <Link to="/contact" style={{ textDecoration: "none" }}>
-                <motion.button
-                  whileHover={{ scale: 1.02, background: "rgba(255,255,255,0.08)", borderColor: "rgba(255,255,255,0.3)" }}
-                  whileTap={{ scale: 0.98 }}
-                  style={{
-                    padding: "20px 48px",
-                    background: "rgba(255,255,255,0.03)",
-                    color: "#fff",
-                    border: "1px solid rgba(255,255,255,0.1)",
-                    borderRadius: "16px",
-                    fontSize: "1.1rem",
-                    fontWeight: "700",
-                    cursor: "pointer",
-                    textTransform: "uppercase",
-                    letterSpacing: "1px",
-                    backdropFilter: "blur(10px)",
-                    transition: "all 0.3s ease"
-                  }}
-                >
-                  Book Demo
-                </motion.button>
-              </Link>
-            </motion.div>
-          </motion.div>
-
-          <motion.div
-            initial={{ opacity: 0, scale: 0.9, x: 50 }}
-            whileInView={{ opacity: 1, scale: 1, x: 0 }}
-            transition={{ duration: 1, ease: "easeOut" }}
-            style={{ position: "relative" }}
-          >
-            {/* Image Container with Floating Effect */}
-            <div style={{
-              position: "relative",
-              zIndex: 1,
-              padding: "1px",
-              borderRadius: "32px",
-              background: "linear-gradient(135deg, rgba(0, 255, 157, 0.4), rgba(0, 198, 255, 0.4))",
-              boxShadow: "0 20px 60px rgba(0, 0, 0, 0.6), 0 0 100px rgba(0, 255, 157, 0.1)"
-            }}>
-              <div style={{ position: "relative", borderRadius: "31px", overflow: "hidden", background: "#000" }}>
-                <img src={heroImage} alt="Dashboard UI" style={{ width: "100%", display: "block", opacity: 0.9 }} />
-
-                {/* Overlay Scanning Effect */}
-                <motion.div
-                  animate={{ top: ["-100%", "200%"] }}
-                  transition={{ duration: 8, repeat: Infinity, ease: "linear" }}
-                  style={{
-                    position: "absolute",
-                    left: 0,
-                    right: 0,
-                    height: "150px",
-                    background: "linear-gradient(to bottom, transparent, rgba(0, 255, 157, 0.05), transparent)",
-                    zIndex: 2
-                  }}
-                />
-              </div>
-            </div>
-
-            {/* Premium Stat Badges */}
-            <motion.div
-              animate={{ y: [-15, 15, -15] }}
-              transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }}
-              style={{
-                position: "absolute",
-                top: "15%",
-                left: "-12%",
-                zIndex: 3,
-                background: "rgba(10, 10, 10, 0.8)",
-                backdropFilter: "blur(12px)",
-                padding: "24px",
-                borderRadius: "24px",
-                boxShadow: "0 15px 40px rgba(0,0,0,0.5)",
-                border: "1px solid rgba(255, 255, 255, 0.1)",
-                minWidth: "160px"
+                gap: 8
               }}
             >
-              <div style={{ fontSize: "2.4rem", fontWeight: "900", color: "#00ff9d", lineHeight: 1, marginBottom: "4px" }}>98.7%</div>
-              <div style={{ fontSize: "0.85rem", color: "#94a3b8", fontWeight: "700", textTransform: "uppercase", letterSpacing: "1px" }}>Accuracy</div>
-            </motion.div>
-
-            <motion.div
-              animate={{ y: [15, -15, 15] }}
-              transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
+              Book a Demo <LuArrowRight size={17} />
+            </Link>
+            <Link
+              to="/contact"
               style={{
-                position: "absolute",
-                bottom: "20%",
-                right: "-10%",
-                zIndex: 3,
-                background: "rgba(10, 10, 10, 0.8)",
-                backdropFilter: "blur(12px)",
-                padding: "24px",
-                borderRadius: "24px",
-                boxShadow: "0 15px 40px rgba(0,0,0,0.5)",
-                border: "1px solid rgba(255, 255, 255, 0.1)",
-                minWidth: "160px"
+                background: "rgba(255,255,255,0.14)",
+                color: "#FFFFFF",
+                border: "1px solid rgba(255,255,255,0.4)",
+                padding: "13px 26px",
+                borderRadius: 10,
+                fontWeight: 700,
+                textDecoration: "none"
               }}
             >
-              <div style={{ fontSize: "2.4rem", fontWeight: "900", color: "#00c6ff", lineHeight: 1, marginBottom: "4px" }}>24/7</div>
-              <div style={{ fontSize: "0.85rem", color: "#94a3b8", fontWeight: "700", textTransform: "uppercase", letterSpacing: "1px" }}>Support</div>
-            </motion.div>
-          </motion.div>
-        </div>
-
-        <style>{`
-          @media (max-width: 1024px) {
-            .container { grid-template-columns: 1fr !important; gap: 4rem !important; padding-top: 2rem; text-align: center; }
-            .container > div { display: flex; flex-direction: column; align-items: center; }
-            motion.p { margin: 0 auto 3rem !important; }
-            .container div[style*="position: absolute"] { display: none; } /* Hide floating badges on mobile */
-          }
-          @media (max-width: 640px) {
-            .hero-btns { flex-direction: column !important; width: 100% !important; gap: 1rem !important; }
-            .hero-btns a { width: 100% !important; }
-            .hero-btns button { width: 100% !important; }
-          }
-        `}</style>
-      </section>
-
-      {/* =========================================================
-          ABOUT SECTION (Clean Light Background)
-         ========================================================= */}
-      {/* =========================================================
-          ABOUT SECTION (Dark Background)
-         ========================================================= */}
-      <section style={{ padding: "120px 0", background: "#050505" }}>
-        <div className="container" style={{ width: "90%", maxWidth: "1400px", margin: "0 auto", display: "grid", gridTemplateColumns: "1fr 1fr", gap: "5rem", alignItems: "center" }}>
-
-          <motion.div initial={{ opacity: 0, x: -50 }} whileInView={{ opacity: 1, x: 0 }} transition={{ duration: 0.8 }}>
-            <div style={{ position: "relative", borderRadius: "20px", overflow: "hidden", border: "1px solid rgba(0, 255, 157, 0.2)", boxShadow: "0 0 40px rgba(0, 255, 157, 0.05)" }}>
-              <img src={aboutImage} alt="Team collaboration" style={{ width: "100%", display: "block", filter: "grayscale(20%) contrast(1.1)" }} />
-            </div>
-          </motion.div>
-
-          <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={staggerContainer}>
-            <motion.div variants={fadeInUp}>
-              <span style={{
-                background: "rgba(0, 255, 157, 0.1)",
-                color: "#00ff9d",
-                padding: "8px 20px",
-                borderRadius: "50px",
-                fontSize: "0.8rem",
-                fontWeight: "700",
-                textTransform: "uppercase",
-                letterSpacing: "1.5px",
-                display: "inline-block",
-                marginBottom: "1.5rem",
-                border: "1px solid rgba(0, 255, 157, 0.2)"
-              }}>
-                About Us
-              </span>
-            </motion.div>
-
-            <motion.h2 variants={fadeInUp} style={{ fontSize: "clamp(2.5rem, 4vw, 3.5rem)", fontWeight: "900", marginBottom: "1.5rem", color: "#ffffff", lineHeight: "1.2" }}>
-              Trusted By Leading <span style={{ color: "#00ff9d" }}>Enterprises</span>
-            </motion.h2>
-
-            <motion.p variants={fadeInUp} style={{ fontSize: "1.1rem", lineHeight: "1.8", color: "#94a3b8", marginBottom: "2rem" }}>
-              We empower organizations worldwide with smart, scalable HRMS solutions. Our biometric-powered platform combines cutting-edge AI technology with intuitive design to revolutionize workforce management.
-            </motion.p>
-
-            <motion.div variants={fadeInUp} style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
-              {["Real-time Attendance Tracking", "Automated Payroll Processing", "Advanced Analytics Dashboard", "Multi-location Support"].map((item) => (
-                <div key={item} style={{ display: "flex", alignItems: "center", gap: "1rem" }}>
-                  <div style={{
-                    width: "32px",
-                    height: "32px",
-                    borderRadius: "50%",
-                    background: "rgba(0, 255, 157, 0.15)",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    flexShrink: 0,
-                    border: "1px solid rgba(0, 255, 157, 0.3)"
-                  }}>
-                    <FaCheckCircle style={{ color: "#00ff9d", fontSize: "0.9rem" }} />
-                  </div>
-                  <span style={{ fontSize: "1.05rem", fontWeight: "600", color: "#e2e8f0" }}>{item}</span>
-                </div>
-              ))}
-            </motion.div>
-          </motion.div>
-        </div>
-
-        <style>{`
-          @media (max-width: 1024px) {
-            .container { grid-template-columns: 1fr !important; gap: 3rem !important; }
-          }
-        `}</style>
-      </section>
-
-      {/* =========================================================
-          FEATURES SECTION (Dark Gray Background)
-         ========================================================= */}
-      <section style={{ padding: "120px 0", background: "#0a0a0a" }}>
-        <div className="container" style={{ width: "90%", maxWidth: "1400px", margin: "0 auto" }}>
-
-          <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fadeInUp} style={{ textAlign: "center", marginBottom: "5rem" }}>
-            <span style={{
-              background: "rgba(0, 198, 255, 0.1)",
-              color: "#00c6ff",
-              padding: "8px 20px",
-              borderRadius: "50px",
-              fontSize: "0.8rem",
-              fontWeight: "700",
-              textTransform: "uppercase",
-              letterSpacing: "1.5px",
-              display: "inline-block",
-              marginBottom: "1.5rem",
-              border: "1px solid rgba(0, 198, 255, 0.2)"
-            }}>
-              Core Features
-            </span>
-            <h2 style={{ fontSize: "clamp(2.5rem, 4vw, 3.5rem)", fontWeight: "900", marginBottom: "1rem", color: "#ffffff" }}>
-              Everything You Need, <span style={{ color: "#00c6ff" }}>Simplified</span>
-            </h2>
-            <p style={{ fontSize: "1.15rem", color: "#94a3b8", maxWidth: "700px", margin: "0 auto", lineHeight: "1.7" }}>
-              Powerful tools designed for modern workforce management, built with precision and simplicity.
-            </p>
-          </motion.div>
-
-          <motion.div
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true }}
-            variants={staggerContainer}
-            style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: "2rem" }}
-          >
-            {[
-              { icon: FaFingerprint, title: "Biometric Attendance", desc: "Facial recognition & fingerprint technology for 100% accuracy.", color: "#00ff9d" },
-              { icon: FaMoneyCheckAlt, title: "Automated Payroll", desc: "Smart calculations with tax compliance and direct deposits.", color: "#00c6ff" },
-              { icon: FaMapMarkedAlt, title: "Multi-Location Tracking", desc: "Manage global teams with geo-fencing and GPS tracking.", color: "#00ff9d" },
-              { icon: FaChartLine, title: "Predictive Analytics", desc: "AI-powered insights for workforce optimization and planning.", color: "#00c6ff" },
-              { icon: FaCogs, title: "Seamless Integrations", desc: "Connect with Slack, Zoom, QuickBooks and 50+ apps.", color: "#00ff9d" },
-              { icon: FaHeadset, title: "24/7 Support", desc: "Dedicated support team available anytime, anywhere.", color: "#00c6ff" }
-            ].map((feature, idx) => (
-              <motion.div
-                key={idx}
-                variants={fadeInUp}
-                whileHover={{ y: -8, boxShadow: `0 0 30px ${feature.color}20`, borderColor: feature.color }}
-                style={{
-                  background: "#111",
-                  padding: "2.5rem",
-                  borderRadius: "20px",
-                  border: "1px solid rgba(255, 255, 255, 0.05)",
-                  boxShadow: "0 10px 30px rgba(0,0,0,0.5)",
-                  transition: "all 0.3s"
-                }}
-              >
-                <div style={{
-                  width: "64px",
-                  height: "64px",
-                  borderRadius: "16px",
-                  background: `rgba(255, 255, 255, 0.03)`,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  marginBottom: "1.5rem",
-                  border: `1px solid ${feature.color}40`,
-                  boxShadow: `0 0 15px ${feature.color}20`
-                }}>
-                  <feature.icon style={{ fontSize: "1.8rem", color: feature.color, filter: `drop-shadow(0 0 5px ${feature.color})` }} />
-                </div>
-                <h3 style={{ fontSize: "1.4rem", fontWeight: "800", marginBottom: "0.8rem", color: "#ffffff" }}>{feature.title}</h3>
-                <p style={{ color: "#94a3b8", lineHeight: "1.7", fontSize: "1rem" }}>{feature.desc}</p>
-              </motion.div>
-            ))}
-          </motion.div>
-        </div>
-      </section>
-
-      {/* =========================================================
-          BIOMETRICS DEEP DIVE (White Background)
-         ========================================================= */}
-      {/* =========================================================
-          BIOMETRICS DEEP DIVE (Dark Background)
-         ========================================================= */}
-      <section style={{ padding: "120px 0", background: "#050505" }}>
-        <div className="container" style={{ width: "90%", maxWidth: "1400px", margin: "0 auto", display: "grid", gridTemplateColumns: "1fr 1fr", gap: "5rem", alignItems: "center" }}>
-
-          <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={staggerContainer}>
-            <motion.div variants={fadeInUp}>
-              <span style={{
-                background: "rgba(0, 255, 157, 0.1)",
-                color: "#00ff9d",
-                padding: "8px 20px",
-                borderRadius: "50px",
-                fontSize: "0.75rem",
-                fontWeight: "700",
-                textTransform: "uppercase",
-                letterSpacing: "1.5px",
-                display: "inline-block",
-                marginBottom: "1.5rem",
-                border: "1px solid rgba(0, 255, 157, 0.2)"
-              }}>
-                Advanced Technology
-              </span>
-            </motion.div>
-
-            <motion.h2 variants={fadeInUp} style={{ fontSize: "clamp(2.5rem, 4vw, 3.5rem)", fontWeight: "900", marginBottom: "1.5rem", color: "#ffffff", lineHeight: "1.2" }}>
-              Enterprise-Grade <span style={{ color: "#00ff9d" }}>Biometrics</span>
-            </motion.h2>
-
-            <motion.p variants={fadeInUp} style={{ fontSize: "1.1rem", lineHeight: "1.8", color: "#94a3b8", marginBottom: "2.5rem" }}>
-              Military-grade facial recognition and fingerprint authentication ensure unparalleled security and accuracy for your workforce.
-            </motion.p>
-
-            <motion.div variants={fadeInUp} style={{ display: "grid", gap: "1.5rem" }}>
-              {[
-                { label: "Recognition Speed", value: "0.3s" },
-                { label: "Accuracy Rate", value: "99.8%" },
-                { label: "Concurrent Users", value: "10K+" }
-              ].map((stat, idx) => (
-                <div key={idx} style={{
-                  padding: "1.5rem",
-                  background: "rgba(0, 255, 157, 0.05)",
-                  borderRadius: "12px",
-                  border: "1px solid rgba(0, 255, 157, 0.1)",
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  boxShadow: "0 4px 20px rgba(0,0,0,0.2)"
-                }}
-                  className="hover:bg-opacity-10 transition-all duration-300"
-                >
-                  <span style={{ fontSize: "1rem", fontWeight: "600", color: "#94a3b8" }}>{stat.label}</span>
-                  <span style={{ fontSize: "1.8rem", fontWeight: "900", color: "#00ff9d" }}>{stat.value}</span>
-                </div>
-              ))}
-            </motion.div>
-          </motion.div>
-
-          <motion.div initial={{ opacity: 0, x: 50 }} whileInView={{ opacity: 1, x: 0 }} transition={{ duration: 0.8 }}>
-            <div style={{ position: "relative", borderRadius: "20px", overflow: "hidden", border: "1px solid rgba(0, 255, 157, 0.2)", boxShadow: "0 0 50px rgba(0, 255, 157, 0.05)" }}>
-              <img src={featureImg1} alt="Biometric Technology" style={{ width: "100%", display: "block", filter: "brightness(0.8) contrast(1.2)" }} />
-              {/* Overlay Scan Effect */}
-              <div style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, background: "linear-gradient(to bottom, transparent 50%, rgba(0, 255, 157, 0.1) 51%, transparent 52%)", backgroundSize: "100% 4px" }}></div>
-            </div>
-          </motion.div>
-        </div>
-
-        <style>{`
-          @media (max-width: 1024px) {
-            .container { grid-template-columns: 1fr !important; gap: 3rem !important; }
-          }
-        `}</style>
-      </section>
-
-      {/* =========================================================
-          ANALYTICS DEEP DIVE (Dark Gray Background)
-         ========================================================= */}
-      <section style={{ padding: "120px 0", background: "#0a0a0a" }}>
-        <div className="container" style={{ width: "90%", maxWidth: "1400px", margin: "0 auto", display: "grid", gridTemplateColumns: "1fr 1fr", gap: "5rem", alignItems: "center" }}>
-
-          <motion.div initial={{ opacity: 0, x: -50 }} whileInView={{ opacity: 1, x: 0 }} transition={{ duration: 0.8 }}>
-            <div style={{ position: "relative", borderRadius: "20px", overflow: "hidden", border: "1px solid rgba(0, 198, 255, 0.2)", boxShadow: "0 0 50px rgba(0, 198, 255, 0.05)" }}>
-              <img src={featureImg2} alt="Analytics Dashboard" style={{ width: "100%", display: "block", filter: "brightness(0.8) contrast(1.2) hue-rotate(180deg) saturate(1.5)" }} />
-            </div>
-          </motion.div>
-
-          <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={staggerContainer}>
-            <motion.div variants={fadeInUp}>
-              <span style={{
-                background: "rgba(0, 198, 255, 0.1)",
-                color: "#00c6ff",
-                padding: "8px 20px",
-                borderRadius: "50px",
-                fontSize: "0.75rem",
-                fontWeight: "700",
-                textTransform: "uppercase",
-                letterSpacing: "1.5px",
-                display: "inline-block",
-                marginBottom: "1.5rem",
-                border: "1px solid rgba(0, 198, 255, 0.2)"
-              }}>
-                Intelligent Insights
-              </span>
-            </motion.div>
-
-            <motion.h2 variants={fadeInUp} style={{ fontSize: "clamp(2.5rem, 4vw, 3.5rem)", fontWeight: "900", marginBottom: "1.5rem", color: "#ffffff", lineHeight: "1.2" }}>
-              Data-Driven <span style={{ color: "#00c6ff" }}>Decision Making</span>
-            </motion.h2>
-
-            <motion.p variants={fadeInUp} style={{ fontSize: "1.1rem", lineHeight: "1.8", color: "#94a3b8", marginBottom: "2.5rem" }}>
-              Transform raw workforce data into actionable insights with our AI-powered analytics engine. Predict trends, optimize schedules, and make smarter decisions.
-            </motion.p>
-
-            <motion.div variants={fadeInUp} style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
-              {["Real-time Performance Metrics", "Predictive Workforce Planning", "Custom Report Builder", "Automated Compliance Tracking"].map((item) => (
-                <div key={item} style={{ display: "flex", alignItems: "center", gap: "1rem" }}>
-                  <div style={{
-                    width: "32px",
-                    height: "32px",
-                    borderRadius: "50%",
-                    background: "rgba(0, 198, 255, 0.15)",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    flexShrink: 0,
-                    border: "1px solid rgba(0, 198, 255, 0.3)"
-                  }}>
-                    <FaCheckCircle style={{ color: "#00c6ff", fontSize: "0.9rem" }} />
-                  </div>
-                  <span style={{ fontSize: "1.05rem", fontWeight: "600", color: "#e2e8f0" }}>{item}</span>
-                </div>
-              ))}
-            </motion.div>
-          </motion.div>
-        </div>
-
-        <style>{`
-          @media (max-width: 1024px) {
-            .container { grid-template-columns: 1fr !important; gap: 3rem !important; }
-          }
-        `}</style>
-      </section>
-
-      {/* =========================================================
-          INTEGRATIONS (Dark Background)
-         ========================================================= */}
-      <section style={{ padding: "100px 0", background: "#080808", borderTop: "1px solid rgba(255, 255, 255, 0.05)" }}>
-        <div className="container" style={{ width: "90%", maxWidth: "1200px", margin: "0 auto", textAlign: "center" }}>
-
-          <motion.h2 initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }} style={{ fontSize: "2rem", fontWeight: "800", marginBottom: "1rem", color: "#ffffff" }}>
-            Seamless <span style={{ color: "#00c6ff" }}>Integrations</span>
-          </motion.h2>
-          <motion.p initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.2 }} style={{ fontSize: "1.05rem", color: "#94a3b8", marginBottom: "4rem", maxWidth: "600px", margin: "0 auto 4rem" }}>
-            Connect effortlessly with the tools your team already uses
-          </motion.p>
-
-          <motion.div
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true }}
-            variants={staggerContainer}
-            style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(100px, 1fr))", gap: "2rem", alignItems: "center" }}
-          >
-            {[
-              { Icon: SiZoom, name: "Zoom", color: "#2D8CFF" },
-              { Icon: FaAws, name: "AWS", color: "#FF9900" },
-              { Icon: SiQuickbooks, name: "QuickBooks", color: "#2CA01C" },
-              { Icon: SiSalesforce, name: "Salesforce", color: "#00A1E0" },
-              { Icon: FaMicrosoft, name: "Microsoft", color: "#00A4EF" },
-              { Icon: SiSlack, name: "Slack", color: "#E01E5A" },
-              { Icon: SiGoogle, name: "Google", color: "#4285F4" },
-              { Icon: SiAsana, name: "Asana", color: "#F06A6A" }
-            ].map(({ Icon, name, color }, idx) => (
-              <motion.div
-                key={idx}
-                variants={fadeInUp}
-                whileHover={{ scale: 1.1, color: color }}
-                style={{
-                  fontSize: "3.5rem",
-                  color: "#475569",
-                  transition: "all 0.3s",
-                  cursor: "pointer"
-                }}
-              >
-                <Icon />
-              </motion.div>
-            ))}
-          </motion.div>
-        </div>
-      </section>
-
-      {/* =========================================================
-          TESTIMONIALS (Dark Background)
-         ========================================================= */}
-      <section style={{ padding: "120px 0", background: "#0a0a0a" }}>
-        <div className="container" style={{ width: "90%", maxWidth: "1400px", margin: "0 auto" }}>
-
-          <motion.div initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }} style={{ textAlign: "center", marginBottom: "5rem" }}>
-            <span style={{
-              background: "rgba(0, 255, 157, 0.1)",
-              color: "#00ff9d",
-              padding: "8px 20px",
-              borderRadius: "50px",
-              fontSize: "0.8rem",
-              fontWeight: "700",
-              textTransform: "uppercase",
-              letterSpacing: "1.5px",
-              display: "inline-block",
-              marginBottom: "1.5rem",
-              border: "1px solid rgba(0, 255, 157, 0.2)"
-            }}>
-              Testimonials
-            </span>
-            <h2 style={{ fontSize: "clamp(2.5rem, 4vw, 3.5rem)", fontWeight: "900", marginBottom: "1rem", color: "#ffffff" }}>
-              Loved By <span style={{ color: "#00ff9d" }}>Thousands</span>
-            </h2>
-            <p style={{ fontSize: "1.15rem", color: "#94a3b8", maxWidth: "700px", margin: "0 auto" }}>
-              See what industry leaders have to say about our platform
-            </p>
-          </motion.div>
-
-          <motion.div
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true }}
-            variants={staggerContainer}
-            style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(350px, 1fr))", gap: "2rem" }}
-          >
-            {[
-              { name: "Sarah Mitchell", role: "HR Director", company: "TechCorp Inc.", text: "SmartHrms transformed our entire HR workflow. The biometric attendance alone saved us 20 hours per week!", avatar: "https://i.pravatar.cc/150?img=1" },
-              { name: "David Chen", role: "Operations Manager", company: "Global Dynamics", text: "The analytics dashboard is phenomenal. We can now predict workforce needs with incredible accuracy.", avatar: "https://i.pravatar.cc/150?img=33" },
-              { name: "Emily Rodriguez", role: "CEO", company: "InnovateX", text: "Best investment we've made. The ROI was visible within the first month. Highly recommended!", avatar: "https://i.pravatar.cc/150?img=5" }
-            ].map((testimonial, idx) => (
-              <motion.div
-                key={idx}
-                variants={fadeInUp}
-                whileHover={{ y: -5, boxShadow: "0 0 40px rgba(0, 255, 157, 0.1)", borderColor: "#00ff9d" }}
-                style={{
-                  background: "#111",
-                  padding: "2.5rem",
-                  borderRadius: "20px",
-                  border: "1px solid rgba(255, 255, 255, 0.05)",
-                  boxShadow: "0 10px 30px rgba(0,0,0,0.5)",
-                  transition: "all 0.3s"
-                }}
-              >
-                <FaQuoteLeft style={{ fontSize: "2rem", color: "#00ff9d", marginBottom: "1.5rem", opacity: 0.5 }} />
-                <p style={{ fontSize: "1.05rem", lineHeight: "1.8", color: "#94a3b8", marginBottom: "2rem" }}>
-                  "{testimonial.text}"
-                </p>
-                <div style={{ display: "flex", alignItems: "center", gap: "1rem" }}>
-                  <div style={{
-                    width: "56px",
-                    height: "56px",
-                    borderRadius: "50%",
-                    background: "rgba(0, 255, 157, 0.2)",
-                    overflow: "hidden",
-                    border: "2px solid #00ff9d",
-                    boxShadow: "0 0 15px rgba(0, 255, 157, 0.2)"
-                  }}>
-                    <img src={testimonial.avatar} alt={testimonial.name} style={{ width: "100%", height: "100%", objectFit: "cover", filter: "grayscale(50%)" }} />
-                  </div>
-                  <div>
-                    <div style={{ fontWeight: "700", color: "#ffffff", fontSize: "1.05rem" }}>{testimonial.name}</div>
-                    <div style={{ color: "#64748b", fontSize: "0.9rem" }}>{testimonial.role}, {testimonial.company}</div>
-                  </div>
-                </div>
-              </motion.div>
-            ))}
-          </motion.div>
-        </div>
-      </section>
-
-      {/* =========================================================
-          DOCUMENTATION CTA (Dark Background)
-         ========================================================= */}
-      <section style={{ padding: "120px 0", background: "#050505", borderTop: "1px solid rgba(255, 255, 255, 0.05)" }}>
-        <div className="container" style={{ width: "95%", maxWidth: "1200px", margin: "0 auto", textAlign: "center" }}>
-          <motion.div initial={{ opacity: 0, scale: 0.95 }} whileInView={{ opacity: 1, scale: 1 }} transition={{ duration: 0.6 }}>
-            <div style={{
-              background: "linear-gradient(135deg, rgba(16, 185, 129, 0.05), rgba(0, 198, 255, 0.05))",
-              padding: "80px",
-              borderRadius: "40px",
-              border: "1px solid rgba(255, 255, 255, 0.05)",
-              boxShadow: "0 20px 50px rgba(0,0,0,0.3)"
-            }}>
-              <FaBook style={{ fontSize: "3rem", color: "#00ff9d", marginBottom: "30px", filter: "drop-shadow(0 0 10px rgba(0, 255, 157, 0.4))" }} />
-              <h2 style={{ fontSize: "2.8rem", fontWeight: "900", marginBottom: "20px", color: "#fff" }}>
-                System <span style={{ color: "#00ff9d" }}>Documentation</span>
-              </h2>
-              <p style={{ fontSize: "1.2rem", color: "#94a3b8", maxWidth: "700px", margin: "0 auto 40px", lineHeight: "1.7" }}>
-                Deep dive into our comprehensive guide to understand the complete HRMS flow for Company Admins, HR Managers, and Employees.
-              </p>
-              <Link to="/documentation" style={{ textDecoration: "none" }}>
-                <motion.button
-                  whileHover={{ scale: 1.05, boxShadow: "0 0 30px rgba(0, 255, 157, 0.3)" }}
-                  whileTap={{ scale: 0.95 }}
-                  style={{
-                    background: "#111",
-                    color: "#00ff9d",
-                    border: "1px solid #00ff9d",
-                    padding: "16px 40px",
-                    borderRadius: "50px",
-                    fontSize: "1rem",
-                    fontWeight: "800",
-                    cursor: "pointer",
-                    textTransform: "uppercase",
-                    letterSpacing: "1px",
-                    transition: "0.3s"
-                  }}
-                >
-                  Explore Documentation
-                </motion.button>
-              </Link>
-            </div>
-          </motion.div>
-        </div>
-      </section>
-
-      {/* =========================================================
-          SUBSCRIPTION PLANS SECTION
-         ========================================================= */}
-      <section style={{ padding: "100px 0", background: "#0a0a0a", position: "relative" }}>
-        <div className="container" style={{ width: "90%", maxWidth: "1200px", margin: "0 auto", position: "relative", zIndex: 2 }}>
-          <div style={{ textAlign: "center", marginBottom: "4rem" }}>
-            <h2 style={{ fontSize: "clamp(2rem, 4vw, 3rem)", fontWeight: "800", marginBottom: "1rem", color: "#fff" }}>
-              Transparent <span style={{ color: "#00ff9d" }}>Pricing</span>
-            </h2>
-            <p style={{ color: "#94a3b8", fontSize: "1.1rem", maxWidth: "600px", margin: "0 auto" }}>
-              Choose the perfect plan to scale your workforce management.
-            </p>
-          </div>
-
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: "2rem", alignItems: "center" }}>
-            {/* FREE TRIAL */}
-            <motion.div whileHover={{ translateY: -10 }} style={{
-              background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: "20px", padding: "2.5rem 2rem", textAlign: "center"
-            }}>
-              <h3 style={{ fontSize: "1.5rem", color: "#fff", marginBottom: "1rem" }}>Free Trial</h3>
-              <div style={{ fontSize: "3rem", fontWeight: "900", color: "#00ff9d", marginBottom: "0.5rem" }}>₹0</div>
-              <p style={{ color: "#94a3b8", marginBottom: "2rem" }}>For 7 days</p>
-              <ul style={{ listStyle: "none", padding: 0, margin: "0 0 2rem 0", textAlign: "left", color: "#ccc", fontSize: "0.95rem", lineHeight: "2.5" }}>
-                <li><FaCheckCircle color="#00ff9d" style={{ marginRight: "10px" }}/> Full Access to Core HR</li>
-                <li><FaCheckCircle color="#00ff9d" style={{ marginRight: "10px" }}/> Face & GPS Attendance</li>
-                <li><FaCheckCircle color="#00ff9d" style={{ marginRight: "10px" }}/> Employee Self-Service</li>
-              </ul>
-              <Link to="/partner-with-us?plan=Free+Trial" style={{ textDecoration: "none" }}>
-                <button style={{
-                  width: "100%", padding: "15px", borderRadius: "10px", border: "1px solid #00ff9d", background: "transparent", color: "#00ff9d", fontWeight: "700", cursor: "pointer", transition: "all 0.3s"
-                }} onMouseOver={e => e.target.style.background = "rgba(0,255,157,0.1)"} onMouseOut={e => e.target.style.background = "transparent"}>Start Trial</button>
-              </Link>
-            </motion.div>
-
-            {/* ANNUAL PLAN - BEST VALUE */}
-            <motion.div whileHover={{ translateY: -10 }} style={{
-              background: "linear-gradient(180deg, rgba(0,255,157,0.1) 0%, rgba(0,0,0,0) 100%)", border: "2px solid #00ff9d", borderRadius: "20px", padding: "3rem 2rem", textAlign: "center", position: "relative", transform: "scale(1.05)", zIndex: 3
-            }}>
-              <div style={{ position: "absolute", top: "-15px", left: "50%", transform: "translateX(-50%)", background: "#00ff9d", color: "#000", padding: "5px 15px", borderRadius: "20px", fontSize: "0.8rem", fontWeight: "800", textTransform: "uppercase" }}>Best Value</div>
-              <h3 style={{ fontSize: "1.8rem", color: "#fff", marginBottom: "1rem" }}>Annual Plan</h3>
-              <div style={{ fontSize: "3.5rem", fontWeight: "900", color: "#00ff9d", marginBottom: "0.5rem" }}>₹10,000</div>
-              <p style={{ color: "#94a3b8", marginBottom: "0.5rem" }}>Per Year</p>
-              <p style={{ color: "#ff4d4d", fontSize: "0.85rem", textDecoration: "line-through", marginBottom: "0.2rem" }}>Regular: ₹15,196</p>
-              <p style={{ color: "#00ff9d", fontSize: "0.9rem", fontWeight: "700", marginBottom: "2rem" }}>Save ₹5,196</p>
-              <ul style={{ listStyle: "none", padding: 0, margin: "0 0 2rem 0", textAlign: "left", color: "#fff", fontSize: "0.95rem", lineHeight: "2.5" }}>
-                <li><FaCheckCircle color="#00ff9d" style={{ marginRight: "10px" }}/> Everything in Trial</li>
-                <li><FaCheckCircle color="#00ff9d" style={{ marginRight: "10px" }}/> Payroll & Expense Management</li>
-                <li><FaCheckCircle color="#00ff9d" style={{ marginRight: "10px" }}/> Recruitment & Onboarding</li>
-                <li><FaCheckCircle color="#00ff9d" style={{ marginRight: "10px" }}/> Priority 24/7 Support</li>
-              </ul>
-              <Link to="/partner-with-us?plan=Annual+Plan" style={{ textDecoration: "none" }}>
-                <button style={{
-                  width: "100%", padding: "15px", borderRadius: "10px", border: "none", background: "#00ff9d", color: "#000", fontWeight: "800", cursor: "pointer", transition: "all 0.3s", boxShadow: "0 5px 20px rgba(0,255,157,0.3)"
-                }} onMouseOver={e => e.target.style.transform = "translateY(-2px)"} onMouseOut={e => e.target.style.transform = "translateY(0)"}>Subscribe Annually</button>
-              </Link>
-            </motion.div>
-
-            {/* QUARTERLY PLAN */}
-            <motion.div whileHover={{ translateY: -10 }} style={{
-              background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: "20px", padding: "2.5rem 2rem", textAlign: "center"
-            }}>
-              <h3 style={{ fontSize: "1.5rem", color: "#fff", marginBottom: "1rem" }}>Quarterly Plan</h3>
-              <div style={{ fontSize: "3rem", fontWeight: "900", color: "#00c6ff", marginBottom: "0.5rem" }}>₹3,799</div>
-              <p style={{ color: "#94a3b8", marginBottom: "2rem" }}>Per 3 Months</p>
-              <ul style={{ listStyle: "none", padding: 0, margin: "0 0 2rem 0", textAlign: "left", color: "#ccc", fontSize: "0.95rem", lineHeight: "2.5" }}>
-                <li><FaCheckCircle color="#00c6ff" style={{ marginRight: "10px" }}/> Full Access to Core HR</li>
-                <li><FaCheckCircle color="#00c6ff" style={{ marginRight: "10px" }}/> Payroll & Expense Management</li>
-                <li><FaCheckCircle color="#00c6ff" style={{ marginRight: "10px" }}/> Standard Support</li>
-              </ul>
-              <Link to="/partner-with-us?plan=Quarterly+Plan" style={{ textDecoration: "none" }}>
-                <button style={{
-                  width: "100%", padding: "15px", borderRadius: "10px", border: "1px solid #00c6ff", background: "transparent", color: "#00c6ff", fontWeight: "700", cursor: "pointer", transition: "all 0.3s"
-                }} onMouseOver={e => e.target.style.background = "rgba(0,198,255,0.1)"} onMouseOut={e => e.target.style.background = "transparent"}>Subscribe Quarterly</button>
-              </Link>
-            </motion.div>
+              Contact Support
+            </Link>
           </div>
         </div>
       </section>
 
-      {/* =========================================================
-          CTA SECTION (Neon Gradient Background)
-         ========================================================= */}
-      <section style={{
-        padding: "100px 0",
-        background: "linear-gradient(135deg, #00ff9d 0%, #00c6ff 100%)",
-        position: "relative",
-        overflow: "hidden"
-      }}>
-        {/* Decorative Elements */}
-        <div style={{ position: "absolute", top: "-50%", left: "-10%", width: "600px", height: "600px", background: "rgba(255, 255, 255, 0.1)", borderRadius: "50%", filter: "blur(100px)" }} />
-        <div style={{ position: "absolute", bottom: "-40%", right: "-5%", width: "500px", height: "500px", background: "rgba(255, 255, 255, 0.1)", borderRadius: "50%", filter: "blur(100px)" }} />
-
-        <div className="container" style={{ width: "90%", maxWidth: "900px", margin: "0 auto", textAlign: "center", position: "relative", zIndex: 2 }}>
-
-          <motion.div initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
-            <h2 style={{ fontSize: "clamp(2.5rem, 4vw, 3.8rem)", fontWeight: "900", marginBottom: "1.5rem", color: "#000" }}>
-              Ready to Transform Your Workforce?
-            </h2>
-            <p style={{ fontSize: "1.25rem", color: "rgba(0,0,0,0.8)", marginBottom: "3rem", lineHeight: "1.7", fontWeight: "500" }}>
-              Join 10,000+ organizations already using SmartHrms to streamline their HR operations
-            </p>
-
-            <div style={{ display: "flex", gap: "1.5rem", justifyContent: "center", flexWrap: "wrap" }}>
-              <Link to="/partner-with-us">
-                <motion.button
-                  whileHover={{ scale: 1.05, boxShadow: "0 15px 40px rgba(0,0,0,0.3)" }}
-                  whileTap={{ scale: 0.95 }}
-                  style={{
-                    padding: "18px 48px",
-                    background: "#000",
-                    color: "#00ff9d",
-                    border: "none",
-                    borderRadius: "12px",
-                    fontSize: "1.1rem",
-                    fontWeight: "800",
-                    cursor: "pointer",
-                    textTransform: "uppercase",
-                    letterSpacing: "1px",
-                    boxShadow: "0 8px 25px rgba(0,0,0,0.15)"
-                  }}
-                >
-                  Start Free Trial
-                </motion.button>
-              </Link>
-              <Link to="/contact">
-                <motion.button
-                  whileHover={{ scale: 1.05, background: "rgba(0,0,0,0.1)" }}
-                  whileTap={{ scale: 0.95 }}
-                  style={{
-                    padding: "18px 48px",
-                    background: "rgba(0,0,0,0.05)",
-                    color: "#000",
-                    border: "2px solid #000",
-                    borderRadius: "12px",
-                    fontSize: "1.1rem",
-                    fontWeight: "800",
-                    cursor: "pointer",
-                    textTransform: "uppercase",
-                    letterSpacing: "1px"
-                  }}
-                >
-                  Schedule Demo
-                </motion.button>
-              </Link>
-            </div>
-          </motion.div>
-        </div>
-      </section>
-
-    </div >
+      <style>{`
+        .sh-hero-section {
+          padding: 58px 0 72px;
+          background: linear-gradient(180deg, #FFFFFF 0%, #FFF9F5 100%);
+        }
+        .sh-split-grid {
+          display: grid;
+          grid-template-columns: 1.05fr 1fr;
+          gap: 48px;
+          align-items: center;
+        }
+        .sh-two-col-visuals {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 32px;
+          align-items: start;
+        }
+        .sh-cta-row {
+          display: flex;
+          gap: 12px;
+          flex-wrap: wrap;
+        }
+        .sh-hero-checks {
+          margin-top: 26px;
+          display: flex;
+          flex-wrap: wrap;
+          gap: 18px;
+          font-size: 0.875rem;
+          font-weight: 600;
+          color: #475569;
+        }
+        .sh-hero-checks span {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+        }
+        .sh-pillars-strip {
+          display: grid;
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+          gap: 14px;
+        }
+        .sh-pillar-pill {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          background: #FFFFFF;
+          border: 1px solid #EAE5E0;
+          border-radius: 12px;
+          padding: 12px 14px;
+          font-size: 0.84rem;
+          font-weight: 700;
+          color: #172033;
+        }
+        .sh-four-grid {
+          display: grid;
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+          gap: 20px;
+        }
+        .sh-pricing-grid {
+          display: grid;
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+          gap: 20px;
+          align-items: stretch;
+        }
+        .sh-icon-box {
+          width: 44px;
+          height: 44px;
+          border-radius: 11px;
+          background: #FFF1E8;
+          display: grid;
+          place-items: center;
+        }
+        .sh-check-list {
+          list-style: none;
+          padding: 0;
+          margin: 0;
+          display: grid;
+          gap: 12px;
+          font-size: 0.95rem;
+          color: #334155;
+          font-weight: 500;
+        }
+        .sh-check-list li {
+          display: flex;
+          align-items: flex-start;
+          gap: 10px;
+        }
+        @media (max-width: 1100px) {
+          .sh-four-grid,
+          .sh-pricing-grid,
+          .sh-pillars-strip {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+          }
+        }
+        @media (max-width: 900px) {
+          .sh-split-grid,
+          .sh-two-col-visuals {
+            grid-template-columns: 1fr;
+            gap: 32px;
+          }
+        }
+        @media (max-width: 600px) {
+          .sh-four-grid,
+          .sh-pricing-grid,
+          .sh-pillars-strip {
+            grid-template-columns: 1fr;
+          }
+        }
+      `}</style>
+    </div>
   );
 };
 

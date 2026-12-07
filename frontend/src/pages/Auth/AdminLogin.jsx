@@ -155,82 +155,56 @@ const AdminLogin = () => {
       </div>
       <style>{`
         .hr-login-page {
-          min-height: 100vh; display:flex; align-items:center; justify-content:center;
-          background: #050505;
-          position: relative; overflow:hidden; font-family: 'Plus Jakarta Sans', sans-serif; padding: 20px;
+          min-height: 88vh; display:flex; align-items:center; justify-content:center;
+          background: #FFF9F5; position: relative; font-family: var(--sh-font, 'DM Sans', sans-serif); padding: 24px;
         }
-        .bg-circle { position:absolute; border-radius:50%; filter: blur(100px); opacity: 0.15; z-index:0; }
-        .c1 { width: 500px; height: 500px; background: #00ff9d; top: -100px; left: -100px; }
-        .c2 { width: 400px; height: 400px; background: #00c6ff; bottom: -50px; right: -50px; }
-
+        .bg-circle { display: none; }
         .hr-card {
-          width: 100%; max-width: 440px; background: #111; border-radius: 22px;
-          padding: 48px 38px; 
-          border: 1px solid rgba(0, 255, 157, 0.2);
-          box-shadow: 0 0 50px rgba(0, 255, 157, 0.1);
+          width: 100%; max-width: 440px; background: #FFFFFF; border-radius: 18px;
+          padding: 40px 34px; border: 1px solid #EAE5E0;
+          box-shadow: 0 20px 44px -12px rgba(23, 32, 51, 0.08);
           z-index:10; position:relative;
         }
-        .slide-in { animation: slideUpFade 0.6s ease-out; }
-        @keyframes slideUpFade { from { opacity:0; transform: translateY(30px);} to {opacity:1; transform: translateY(0);} }
-
-        .hr-header { text-align:center; margin-bottom: 32px; }
-        .icon-wrapper { position: relative; width: 80px; height:80px; margin: 0 auto 15px; display:flex; align-items:center; justify-content:center; }
+        .hr-header { text-align:center; margin-bottom: 28px; }
+        .icon-wrapper { position: relative; width: 64px; height:64px; margin: 0 auto 14px; display:flex; align-items:center; justify-content:center; }
         .hr-icon {
-          width: 68px; height: 68px; border-radius: 20px;
-          background: rgba(0, 255, 157, 0.1); color: #00ff9d;
-          display:flex; align-items:center; justify-content:center;
-          font-size: 30px; z-index:2; 
-          border: 1px solid rgba(0, 255, 157, 0.2);
-          box-shadow: 0 0 20px rgba(0, 255, 157, 0.2);
+          width: 60px; height: 60px; border-radius: 14px;
+          background: #FFF1E8; color: #F4510B;
+          display:flex; align-items:center; justify-content:center; font-size: 26px;
         }
-        .icon-ring {
-          position:absolute; width:100%; height:100%;
-          border: 2px dashed rgba(0, 255, 157, 0.3); border-radius: 24px;
-          animation: spinSlow 15s linear infinite; z-index:1;
-        }
-        @keyframes spinSlow { to { transform: rotate(360deg);} }
-
-        .hr-header h2 { margin:0; font-size:1.7rem; font-weight: 900; color: #fff; }
-        .hr-header p { color: #94a3b8; font-size: .92rem; margin-top: 6px; }
-
-        .hr-form { display:flex; flex-direction: column; gap: 18px; }
-        .input-group label { display:block; font-size: .85rem; font-weight: 700; color: #94a3b8; margin: 0 0 6px 5px; }
+        .icon-ring { display: none; }
+        .hr-header h2 { margin:0; font-size:1.6rem; font-weight: 800; color: #172033; }
+        .hr-header p { color: #64748B; font-size: .92rem; margin-top: 6px; }
+        .hr-form { display:flex; flex-direction: column; gap: 16px; }
+        .input-group label { display:block; font-size: .85rem; font-weight: 700; color: #172033; margin: 0 0 6px; }
         .hr-input-wrapper { position: relative; }
-        .field-icon { position:absolute; left: 15px; top: 50%; transform: translateY(-50%); color: #00ff9d; font-size:1rem; z-index:2; }
+        .field-icon { position:absolute; left: 14px; top: 50%; transform: translateY(-50%); color: #F4510B; font-size:1rem; z-index:2; }
         .hr-input-wrapper input{
-          width:100%; box-sizing:border-box; padding: 15px 15px 15px 46px;
-          border-radius: 14px; border: 1px solid #333; background: #0a0a0a;
-          font-size: .95rem; outline:none; transition:.25s; color: #fff;
+          width:100%; box-sizing:border-box; padding: 13px 14px 13px 44px;
+          border-radius: 10px; border: 1px solid #EAE5E0; background: #FFFFFF;
+          font-size: .95rem; outline:none; transition:.2s; color: #172033; font-family: inherit;
         }
         .hr-input-wrapper input:focus{
-          border-color: #00ff9d; box-shadow: 0 0 0 4px rgba(0, 255, 157, 0.1); background: #000;
+          border-color: #F4510B; box-shadow: 0 0 0 3px rgba(244, 81, 11, 0.12);
         }
         .hr-btn{
-          margin-top: 8px; padding: 15px; border:none; border-radius: 14px;
-          background: linear-gradient(135deg, #00ff9d, #00cb7c); color: #000;
-          font-weight: 900; font-size:1rem; cursor:pointer; transition:.3s;
-          box-shadow: 0 10px 20px rgba(0, 255, 157, 0.2);
+          margin-top: 6px; padding: 13px; border:none; border-radius: 10px;
+          background: #F4510B; color: #FFFFFF; font-weight: 700; font-size:0.98rem;
+          cursor:pointer; transition:.2s; font-family: inherit;
+          box-shadow: 0 6px 16px rgba(244, 81, 11, 0.22);
           display:flex; align-items:center; justify-content:center; gap:10px;
         }
-        .hr-btn:hover { transform: translateY(-2px); box-shadow: 0 15px 30px rgba(0, 255, 157, 0.3); }
-        .hr-btn:disabled { background: #333; box-shadow:none; cursor:not-allowed; transform:none; color: #666; }
+        .hr-btn:hover { background: #D94306; }
+        .hr-btn:disabled { background: #CBD5E1; box-shadow:none; cursor:not-allowed; }
         .spin { animation: spin 1s linear infinite; }
         @keyframes spin { to { transform: rotate(360deg);} }
-
-        .hr-footer { margin-top: 26px; text-align:center; font-size:.9rem; color: #64748b; }
+        .hr-footer { margin-top: 24px; text-align:center; font-size:.9rem; color: #64748B; }
         .hr-footer a{
           display:inline-flex; align-items:center; gap:6px; margin-left:6px;
-          color: #00ff9d; font-weight: 900; text-decoration:none; transition: .2s;
+          color: #F4510B; font-weight: 700; text-decoration:none;
         }
-        .hr-footer a:hover { }
-
         @media (max-width:480px){
-          .hr-login-page { padding: 0; background:#050505; }
-          .bg-circle{ display:none; }
-          .hr-card{ box-shadow:none; border-radius:0; padding: 30px 25px; max-width:100%; min-height:100vh;
-            border: none;
-            display:flex; flex-direction:column; justify-content:center;
-          }
+          .hr-card{ padding: 30px 20px; }
         }
       `}</style>
     </div>

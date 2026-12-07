@@ -137,73 +137,59 @@ const EmployeeLogin = () => {
 
       <style>{`
         .employee-login-page {
-          min-height: 100vh; display:flex; justify-content:center; align-items:center;
-          background: #050505; padding: 20px;
-          position: relative; overflow: hidden; font-family: 'Plus Jakarta Sans', sans-serif;
+          min-height: 88vh; display:flex; justify-content:center; align-items:center;
+          background: #FFF9F5; padding: 24px;
+          position: relative; font-family: var(--sh-font, 'DM Sans', sans-serif);
         }
-        
-        .bg-shape { position: absolute; border-radius: 50%; filter: blur(120px); opacity: 0.15; z-index: 0; }
-        .s1 { width: 500px; height: 500px; background: #00ff9d; top: -20%; left: -10%; }
-        .s2 { width: 400px; height: 400px; background: #00c6ff; bottom: -20%; right: -10%; }
-
+        .bg-shape { display: none; }
         .employee-card {
-          width: 100%; max-width: 430px; background: #111; border-radius: 24px;
-          padding: 46px 38px; 
-          border: 1px solid rgba(0, 255, 157, 0.2);
-          box-shadow: 0 0 50px rgba(0, 255, 157, 0.05);
-          transition:.35s; transform: translateZ(0); relative; z-index: 10;
+          width: 100%; max-width: 430px; background: #FFFFFF; border-radius: 18px;
+          padding: 40px 34px; border: 1px solid #EAE5E0;
+          box-shadow: 0 20px 44px -12px rgba(23, 32, 51, 0.08);
+          position: relative; z-index: 10;
         }
-        .employee-card:hover { transform: translateY(-6px); box-shadow: 0 0 60px rgba(0, 255, 157, 0.1); }
-        .slide-in { animation: slideUp .6s ease; }
-        @keyframes slideUp { from{opacity:0; transform: translateY(25px);} to{opacity:1; transform: translateY(0);} }
-
-        .employee-header { text-align:center; margin-bottom: 32px; }
+        .employee-header { text-align:center; margin-bottom: 28px; }
         .employee-icon {
-          width: 70px; height: 70px; border-radius: 22px;
-          background: rgba(0, 255, 157, 0.1);
-          color: #00ff9d; display:flex; align-items:center; justify-content:center;
-          margin: 0 auto 14px; font-size:30px; 
-          border: 1px solid rgba(0, 255, 157, 0.2);
-          box-shadow: 0 0 20px rgba(0, 255, 157, 0.2);
+          width: 60px; height: 60px; border-radius: 14px;
+          background: #FFF1E8; color: #F4510B;
+          display:flex; align-items:center; justify-content:center;
+          margin: 0 auto 14px; font-size:26px;
         }
-        .employee-header h2 { margin:0; font-size:1.7rem; font-weight:900; color:#fff; }
-        .employee-header p { margin-top:6px; font-size:.95rem; color:#94a3b8; }
-
-        .employee-form { display:flex; flex-direction: column; gap: 18px; }
+        .employee-header h2 { margin:0; font-size:1.6rem; font-weight:800; color:#172033; }
+        .employee-header p { margin-top:6px; font-size:.94rem; color:#64748B; }
+        .employee-form { display:flex; flex-direction: column; gap: 16px; }
         .emp-input{ position:relative; }
         .emp-icon{
-          position:absolute; left:16px; top:50%; transform: translateY(-50%);
-          color:#00ff9d; font-size:.95rem; z-index: 2;
+          position:absolute; left:14px; top:50%; transform: translateY(-50%);
+          color:#F4510B; font-size:.95rem; z-index: 2;
         }
         .emp-input input{
           width:100%; box-sizing:border-box;
-          padding: 16px 16px 16px 48px; border-radius:14px;
-          border: 1px solid #333; font-size:.95rem;
-          background: #0a0a0a; color: #fff; outline:none; transition:.25s;
+          padding: 13px 14px 13px 44px; border-radius:10px;
+          border: 1px solid #EAE5E0; font-size:.95rem;
+          background: #FFFFFF; color: #172033; outline:none; transition:.2s;
+          font-family: inherit;
         }
         .emp-input input:focus{
-          background:#000; border-color:#00ff9d;
-          box-shadow: 0 0 0 4px rgba(0, 255, 157, 0.1);
+          border-color:#F4510B;
+          box-shadow: 0 0 0 3px rgba(244, 81, 11, 0.12);
         }
         .emp-btn{
-          margin-top: 10px; padding: 16px; border-radius:14px; border:none;
-          background: linear-gradient(135deg, #00ff9d, #00cb7c);
-          color:#000; font-weight:900; font-size:1rem; cursor:pointer; transition:.3s;
-          box-shadow: 0 10px 20px rgba(0, 255, 157, 0.25);
+          margin-top: 6px; padding: 13px; border-radius:10px; border:none;
+          background: #F4510B; color:#FFFFFF; font-weight:700; font-size:0.98rem;
+          cursor:pointer; transition:.2s; font-family: inherit;
+          box-shadow: 0 6px 16px rgba(244, 81, 11, 0.22);
         }
-        .emp-btn:hover{ transform: translateY(-2px); filter: brightness(1.1); box-shadow: 0 15px 30px rgba(0, 255, 157, 0.35); }
-        .emp-btn:disabled{ background:#333; box-shadow:none; cursor:not-allowed; color: #666; }
-
-        .employee-footer{ margin-top: 26px; text-align:center; font-size:.9rem; color:#64748b; }
+        .emp-btn:hover{ background: #D94306; }
+        .emp-btn:disabled{ background:#CBD5E1; box-shadow:none; cursor:not-allowed; }
+        .employee-footer{ margin-top: 24px; text-align:center; font-size:.9rem; color:#64748B; }
         .employee-footer a{
-          margin-left:6px; color:#00ff9d; font-weight:900; text-decoration:none;
+          margin-left:6px; color:#F4510B; font-weight:700; text-decoration:none;
           display:inline-flex; align-items:center; gap:6px;
         }
         .hr-link{ margin-top: 10px; font-size:.85rem; }
-
         @media(max-width:480px){
-          .employee-card{ padding: 34px 22px; border-radius:0; box-shadow:none; border: none; }
-          .employee-login-page{ padding:0; background:#050505; }
+          .employee-card{ padding: 30px 20px; }
         }
       `}</style>
     </div>

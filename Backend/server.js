@@ -27,6 +27,8 @@ const compression = require("compression");
 
 const connectDB = require("./config/db");
 const { notFound, errorHandler } = require("./middleware/errorMiddleware");
+const { multerErrorHandler } = require("./middleware/uploadMiddleware");
+const { sanitizeNoSQL, stripXSS } = require("./utils/securityHelpers");
 
 // Routes
 const authRoutes = require("./routes/authRoutes");
@@ -41,6 +43,7 @@ const recruitmentRoutes = require("./routes/recruitmentRoutes");
 const onboardingRoutes = require("./routes/onboardingRoutes");
 
 const app = express();
+app.set("trust proxy", 1);
 
 // ═══════════════════════════════════════════════
 //  SECURITY MIDDLEWARE LAYER
@@ -76,59 +79,49 @@ app.use(cors({
 app.use(express.json({ limit: "15mb" }));
 app.use(express.urlencoded({ limit: "15mb", extended: true }));
 
-// 4. NoSQL Injection Prevention — custom sanitizer (express-mongo-sanitize is incompatible with Express 5)
-const sanitizeNoSQL = (obj) => {
-  if (typeof obj !== "object" || obj === null) return obj;
-  if (Array.isArray(obj)) return obj.map(sanitizeNoSQL);
-
-  const clean = {};
-  for (const [k, v] of Object.entries(obj)) {
-    // Prevent keys that start with $ (MongoDB operators)
-    const cleanKey = k.startsWith("$") ? k.substring(1) : k;
-    clean[cleanKey] = sanitizeNoSQL(v);
-  }
-  return clean;
-};
-
+// 4. NoSQL Injection & XSS Prevention (shared helpers; preserves Express 5 read-only req.query)
 app.use((req, res, next) => {
-  if (req.body) req.body = sanitizeNoSQL(req.body);
-  if (req.params) req.params = sanitizeNoSQL(req.params);
-  // req.query in Express 5 is read-only and uses a getter, so we skip mutating it
+  if (req.body) req.body = stripXSS(sanitizeNoSQL(req.body));
+  if (req.params) req.params = stripXSS(sanitizeNoSQL(req.params));
   next();
 });
 
-// 5. XSS Prevention — custom sanitizer (xss-clean is incompatible with Express 5)
-const stripXSS = (obj) => {
-  if (typeof obj === "string") return obj.replace(/[<>]/g, "");
-  if (Array.isArray(obj)) return obj.map(stripXSS);
-  if (obj && typeof obj === "object") {
-    const clean = {};
-    for (const [k, v] of Object.entries(obj)) clean[k] = stripXSS(v);
-    return clean;
-  }
-  return obj;
-};
-app.use((req, res, next) => {
-  if (req.body) req.body = stripXSS(req.body);
-  if (req.params) req.params = stripXSS(req.params);
-  next();
-});
-
-// 6. Global Rate Limiter — relaxed for SPA dashboards & multi-requests
+// 6. Global Rate Limiter & Strict Public Form Limiters
 const globalLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 5000, // relaxed from 100 to 5000 so dashboard auto-fetches and API calls never hit 429
+  max: 5000, // relaxed for SPA dashboards while still capping bursts
   standardHeaders: true,
   legacyHeaders: false,
   message: { message: "Too many requests, please try again later." },
 });
 app.use("/api", globalLimiter);
 
+const publicSubmitLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { message: "Too many requests from this IP. Please try again later." },
+});
+app.use("/api/support/ticket", publicSubmitLimiter);
+app.use("/api/recruitment/public", publicSubmitLimiter);
+
 // 7. Compression — gzip responses
 app.use(compression());
 
-// 8. Static files
-app.use("/uploads", express.static(path.join(process.cwd(), "uploads")));
+// 8. Static files — ONLY expose safe raster images (/uploads/images); task files & resumes require authenticated routes
+app.use("/uploads/tasks", (_req, res) => res.status(403).json({ message: "Direct access denied. Use authenticated download endpoint." }));
+app.use(
+  "/uploads/images",
+  express.static(path.join(process.cwd(), "uploads/images"), {
+    setHeaders: (res, filePath) => {
+      res.setHeader("X-Content-Type-Options", "nosniff");
+      if (filePath.toLowerCase().endsWith(".svg")) {
+        res.setHeader("Content-Disposition", "attachment");
+      }
+    }
+  })
+);
 
 // Serve React production build if available
 const frontendBuild = path.join(__dirname, "../frontend/build");
@@ -168,14 +161,17 @@ app.use((req, res, next) => {
 // ═══════════════════════════════════════════════
 //  ERROR HANDLING
 // ═══════════════════════════════════════════════
+app.use(multerErrorHandler);
 app.use(notFound);
 app.use(errorHandler);
 
 const startSubscriptionCron = require('./jobs/subscriptionCron');
+const { runDbHygiene } = require('./utils/dbHygiene');
 
 const PORT = process.env.PORT || 5000;
 const start = async () => {
   await connectDB();
+  await runDbHygiene();
   startSubscriptionCron();
   app.listen(PORT, () => console.log(`🚀 Server running on port ${PORT}`));
 };

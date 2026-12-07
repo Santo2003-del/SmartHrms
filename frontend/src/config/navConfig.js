@@ -6,6 +6,7 @@ export const PUBLIC_NAV = [
   { label: "Home", to: "/" },
   { label: "Features", to: "/features" },
   { label: "Services", to: "/services" },
+  { label: "Pricing", to: "/pricing" },
   { label: "About", to: "/about" },
   { label: "Support", to: "/contact" },
   { label: "Docs", to: "/documentation" },

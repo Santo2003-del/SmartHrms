@@ -1,10 +1,10 @@
 const express = require('express');
 const router = express.Router();
 
-const { protect, hrOnly, requireSubscription } = require('../middleware/authMiddleware');
+const { protect, hrOnly, requireActiveUser, requireSubscription } = require('../middleware/authMiddleware');
 const onboardingController = require('../controllers/onboardingController');
 
-router.use(protect, requireSubscription);
+router.use(protect, requireActiveUser, requireSubscription);
 
 /* ================= HR: Templates ================= */
 router.get('/templates', hrOnly, onboardingController.listTemplates);

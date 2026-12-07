@@ -1,16 +1,19 @@
 import React from "react";
 import { Outlet } from "react-router-dom";
 import SuperAdminSidebar from "./SuperAdminSidebar";
-import "../Company/CompanyLayout.css";
+import PortalLayoutShell from "../Common/PortalLayoutShell";
+import "../../pages/SuperAdmin/SuperAdminLayout.css";
 
 const SuperAdminLayout = () => {
   return (
-    <div className="company-layout">
-      <SuperAdminSidebar />
-      <main className="company-content" style={{ position: "relative", minWidth: 0, width: "calc(100% - var(--sidebar-w))" }}>
-        <Outlet />
-      </main>
-    </div>
+    <PortalLayoutShell
+      portalLabel="Super Admin"
+      renderSidebar={({ isMobileOpen, onCloseMobile }) => (
+        <SuperAdminSidebar isMobileOpen={isMobileOpen} onCloseMobile={onCloseMobile} />
+      )}
+    >
+      <Outlet />
+    </PortalLayoutShell>
   );
 };
 

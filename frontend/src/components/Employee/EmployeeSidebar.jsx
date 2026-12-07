@@ -1,7 +1,6 @@
 import React from "react";
 import { Link, useLocation } from "react-router-dom";
 import {
-  FaLayerGroup,
   FaThLarge,
   FaClock,
   FaCalendarAlt,
@@ -10,9 +9,10 @@ import {
   FaSignOutAlt,
 } from "react-icons/fa";
 import { useAuth } from "../../context/AuthContext";
+import BrandLogo from "../Common/BrandLogo";
 import "../Company/CompanyLayout.css";
 
-const EmployeeSidebar = () => {
+const EmployeeSidebar = ({ isMobileOpen = false, onCloseMobile }) => {
   const { logout, user } = useAuth();
   const location = useLocation();
 
@@ -23,18 +23,13 @@ const EmployeeSidebar = () => {
   const isActive = (path) => location.pathname === path;
 
   return (
-    <aside className="company-sidebar">
+    <aside className={`company-sidebar ${isMobileOpen ? "mobile-open" : ""}`}>
       {/* BRAND */}
-      <div className="sidebar-brand">
-        <div className="brand-icon" style={{ background: "#059669" }}>
-          <FaLayerGroup />
-        </div>
-        <div className="brand-text">
-          <h2>Smart<span>HRMS</span></h2>
-          <small style={{ fontSize: "0.68rem", color: "#059669", fontWeight: 700, letterSpacing: "0.5px", textTransform: "uppercase" }}>
-            Employee Portal
-          </small>
-        </div>
+      <div className="sidebar-brand" style={{ flexDirection: "column", alignItems: "flex-start", justifyContent: "center", gap: 2 }}>
+        <BrandLogo variant="compact" size={28} />
+        <small style={{ fontSize: "0.66rem", color: "#F4510B", fontWeight: 700, letterSpacing: "0.5px", textTransform: "uppercase" }}>
+          Employee Portal
+        </small>
       </div>
 
       {/* MENU */}
@@ -44,23 +39,26 @@ const EmployeeSidebar = () => {
 
           <Link
             to="/employee/dashboard"
+            onClick={onCloseMobile}
             className={`menu-item ${isActive("/employee/dashboard") ? "active" : ""}`}
           >
-            <FaThLarge /> Dashboard
+            <FaThLarge /> <span>Dashboard</span>
           </Link>
 
           <Link
             to="/employee/attendance"
+            onClick={onCloseMobile}
             className={`menu-item ${isActive("/employee/attendance") ? "active" : ""}`}
           >
-            <FaClock /> My Attendance
+            <FaClock /> <span>My Attendance</span>
           </Link>
 
           <Link
             to="/employee/leaves"
+            onClick={onCloseMobile}
             className={`menu-item ${isActive("/employee/leaves") ? "active" : ""}`}
           >
-            <FaCalendarAlt /> Leave Requests
+            <FaCalendarAlt /> <span>Leave Requests</span>
           </Link>
         </div>
 
@@ -69,16 +67,18 @@ const EmployeeSidebar = () => {
 
           <Link
             to="/employee/tasks"
+            onClick={onCloseMobile}
             className={`menu-item ${isActive("/employee/tasks") ? "active" : ""}`}
           >
-            <FaTasks /> My Tasks
+            <FaTasks /> <span>My Tasks</span>
           </Link>
 
           <Link
             to="/employee/onboarding"
+            onClick={onCloseMobile}
             className={`menu-item ${isActive("/employee/onboarding") ? "active" : ""}`}
           >
-            <FaUserCheck /> My Onboarding
+            <FaUserCheck /> <span>My Onboarding</span>
           </Link>
         </div>
       </nav>

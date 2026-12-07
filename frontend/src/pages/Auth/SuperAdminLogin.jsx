@@ -121,89 +121,58 @@ const SuperAdminLogin = () => {
       </div>
 
       <style>{`
-        :root{
-          --bg:#050505;--card:#111;--text:#fff;--muted:#94a3b8;--border:#333;
-          --primary:#ef4444;--primary2:#dc2626; /* Red for Root */
-        }
-        .page{min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--bg);padding:18px;font-family:'Plus Jakarta Sans',sans-serif;color:var(--text)}
-        
+        .page{min-height:88vh;display:flex;align-items:center;justify-content:center;background:#FFF9F5;padding:24px;font-family:var(--sh-font, 'DM Sans', sans-serif);color:#172033}
         .card{
-          width:100%;max-width:420px;background:var(--card);
-          border:1px solid rgba(239, 68, 68, 0.2);
-          border-radius:22px;
-          box-shadow:0 0 40px rgba(239, 68, 68, 0.1);
-          padding:34px;
+          width:100%;max-width:420px;background:#FFFFFF;
+          border:1px solid #EAE5E0; border-radius:18px;
+          box-shadow:0 20px 44px -12px rgba(23, 32, 51, 0.08);
+          padding:36px 32px;
         }
-        
-        .head{text-align:center;margin-bottom:22px}
-        
+        .head{text-align:center;margin-bottom:24px}
         .ic{
-          width:64px;height:64px;border-radius:18px;margin:0 auto 14px;
-          background:rgba(239, 68, 68, 0.1);
-          color:var(--primary);
-          display:flex;align-items:center;justify-content:center;font-size:28px;
-          box-shadow:0 0 20px rgba(239, 68, 68, 0.2);
-          border: 1px solid rgba(239, 68, 68, 0.3);
+          width:60px;height:60px;border-radius:14px;margin:0 auto 14px;
+          background:#FFF1E8; color:#F4510B;
+          display:flex;align-items:center;justify-content:center;font-size:26px;
         }
-        
-        .head h2{margin:0;font-size:1.5rem;font-weight:800; color: #fff; letter-spacing: -0.5px;}
-        .head p{margin:6px 0 0;color:var(--muted);font-weight:600;font-size:.9rem}
-        
-        .form{display:flex;flex-direction:column;gap:20px}
-        
+        .head h2{margin:0;font-size:1.5rem;font-weight:800; color: #172033;}
+        .head p{margin:6px 0 0;color:#64748B;font-weight:500;font-size:.92rem}
+        .form{display:flex;flex-direction:column;gap:18px}
         .fg label{
-          display:block;margin-bottom:8px;color:var(--muted);
-          font-weight:800;font-size:.7rem;letter-spacing:1px;
+          display:block;margin-bottom:6px;color:#172033;
+          font-weight:700;font-size:.78rem;letter-spacing:0.5px;
         }
-        
         .inp{position:relative}
-        .fi{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--muted)}
-        
+        .fi{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:#F4510B}
         .inp input{
-          width:100%;box-sizing:border-box;padding:16px 44px 16px 44px;border-radius:14px;
-          border:1px solid var(--border);outline:none;font-size:.95rem;
-          background:#0a0a0a; color: #fff;
-          transition: 0.3s;
+          width:100%;box-sizing:border-box;padding:13px 44px 13px 42px;border-radius:10px;
+          border:1px solid #EAE5E0;outline:none;font-size:.95rem;
+          background:#FFFFFF; color: #172033; transition: 0.2s; font-family: inherit;
         }
         .inp input:focus{
-          border-color:var(--primary);
-          box-shadow:0 0 0 2px rgba(239, 68, 68, 0.2);
-          background: #000;
+          border-color:#F4510B; box-shadow:0 0 0 3px rgba(244, 81, 11, 0.12);
         }
-        
         .eye{
           position:absolute;right:10px;top:50%;transform:translateY(-50%);
-          border:none;background:transparent;color:var(--muted);cursor:pointer;padding:8px;border-radius:10px;
-          transition: 0.2s;
+          border:none;background:transparent;color:#64748B;cursor:pointer;padding:8px;border-radius:8px;
         }
-        .eye:hover{color:var(--text); background: rgba(255,255,255,0.1);}
-        
+        .eye:hover{color:#172033; background: #FFF1E8;}
         .btn{
-          margin-top:10px;border:none;border-radius:14px;padding:16px;
-          background:var(--primary);color:#fff;font-weight:800;cursor:pointer;
+          margin-top:6px;border:none;border-radius:10px;padding:13px;
+          background:#F4510B;color:#fff;font-weight:700;cursor:pointer;
           display:flex;align-items:center;justify-content:center;gap:10px;
-          transition:.3s;
-          box-shadow:0 0 20px rgba(239, 68, 68, 0.3);
+          transition:.2s; font-family: inherit; font-size:0.96rem;
+          box-shadow:0 6px 16px rgba(244, 81, 11, 0.22);
         }
-        .btn:hover{
-          background:var(--primary2);
-          transform:translateY(-2px);
-          box-shadow:0 0 30px rgba(239, 68, 68, 0.5);
-        }
-        .btn:disabled{background:#333;cursor:not-allowed;transform:none;box-shadow:none;color:#666}
-        
+        .btn:hover{ background:#D94306; }
+        .btn:disabled{background:#CBD5E1;cursor:not-allowed;box-shadow:none}
         .spin{animation:spin 1s linear infinite}
         @keyframes spin{to{transform:rotate(360deg)}}
-        
         .foot{
-          margin-top:6px;text-align:center;color:var(--muted);font-weight:700;font-size:.7rem;
-          letter-spacing:1px;padding-top:12px;border-top:1px solid var(--border);
-          opacity: 0.7;
+          margin-top:6px;text-align:center;color:#64748B;font-weight:700;font-size:.75rem;
+          letter-spacing:0.5px;padding-top:12px;border-top:1px solid #EAE5E0;
         }
-        
         @media(max-width:480px){
-          .page{padding:0}
-          .card{border-radius:0;min-height:100vh;max-width:100%;box-shadow:none;border:none;display:flex;flex-direction:column;justify-content:center}
+          .card{padding:28px 20px}
         }
       `}</style>
     </div>

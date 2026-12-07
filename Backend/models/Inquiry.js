@@ -32,6 +32,8 @@ const InquirySchema = new mongoose.Schema(
 
     lat: { type: Number, required: false },
     lng: { type: Number, required: false },
+    radius: { type: Number, default: 3000 },
+    officeTiming: { type: OfficeTimingSchema, required: false },
 
     // Subscriptions
     plan: { type: String, required: false },
@@ -48,5 +50,11 @@ const InquirySchema = new mongoose.Schema(
   },
   { timestamps: true }
 );
+
+InquirySchema.methods.toJSON = function () {
+  const obj = this.toObject();
+  delete obj.password;
+  return obj;
+};
 
 module.exports = mongoose.model('Inquiry', InquirySchema);

@@ -2,29 +2,28 @@ import React, { useEffect, useMemo, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import API from "../../services/api";
 import ApplicationModal from "../../components/Modals/ApplicationModal";
-import "./Careers.css"; // Import the custom CSS
+import SeoHead from "../../components/Common/SeoHead";
+import { CareersVisual } from "../../components/Landing/VisualShowcase";
+import "./Careers.css";
 import {
-  FaSearch,
-  FaMapMarkerAlt,
-  FaBriefcase,
-  FaBuilding,
-  FaCheckCircle,
-  FaSpinner,
-  FaFilter,
-  FaClock,
-  FaRupeeSign,
-  FaArrowRight,
-  FaTimes,
-  FaBolt,
-  FaRocket,
-  FaHeart,
-  FaUsers,
-  FaLaptopCode,
-  FaGraduationCap
-} from "react-icons/fa";
+  LuArrowRight,
+  LuBriefcase,
+  LuBuilding2,
+  LuClock,
+  LuFilter,
+  LuGraduationCap,
+  LuHeart,
+  LuIndianRupee,
+  LuLaptop,
+  LuLoader,
+  LuMapPin,
+  LuRocket,
+  LuSearch,
+  LuUsers,
+  LuX
+} from "react-icons/lu";
 import { toast } from "react-toastify";
 
-// --- Helper: Relative time ---
 const timeAgo = (iso) => {
   if (!iso) return "Recently";
   const t = new Date(iso).getTime();
@@ -41,42 +40,36 @@ const timeAgo = (iso) => {
   return `${months} month${months > 1 ? "s" : ""} ago`;
 };
 
-// --- Helper: Status Color ---
-const stageColor = (s = "") => {
+const stageClass = (s = "") => {
   const key = String(s || "").toLowerCase();
-  if (key.includes("reject")) return "bg-red-900/30 text-red-400 border-red-800/50";
-  if (key.includes("hire")) return "bg-green-900/30 text-green-400 border-green-800/50";
-  if (key.includes("offer")) return "bg-blue-900/30 text-blue-400 border-blue-800/50";
-  if (key.includes("interview")) return "bg-yellow-900/30 text-yellow-400 border-yellow-800/50";
-  if (key.includes("screen")) return "bg-purple-900/30 text-purple-400 border-purple-800/50";
-  return "bg-slate-800/50 text-slate-300 border-slate-700/50";
+  if (key.includes("reject")) return "sh-stage-reject";
+  if (key.includes("hire")) return "sh-stage-hire";
+  if (key.includes("offer")) return "sh-stage-offer";
+  if (key.includes("interview") || key.includes("screen")) return "sh-stage-interview";
+  return "sh-stage-default";
 };
 
 const Careers = () => {
   const [jobs, setJobs] = useState([]);
   const [loading, setLoading] = useState(true);
-
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedJob, setSelectedJob] = useState(null);
 
-  // URL Params
   const { companyId } = useParams();
   const [searchParams] = useSearchParams();
   const queryCompanyId = searchParams.get("companyId");
   const targetCompanyId = companyId || queryCompanyId;
 
-  // Track status
   const [showStatusModal, setShowStatusModal] = useState(false);
   const [statusForm, setStatusForm] = useState({ email: "", applicationId: "" });
   const [statusLoading, setStatusLoading] = useState(false);
   const [statusResult, setStatusResult] = useState(null);
 
-  // Filters
   const [filters, setFilters] = useState({
     types: new Set(),
     remoteOnly: false,
     dept: new Set(),
-    sort: "newest",
+    sort: "newest"
   });
 
   useEffect(() => {
@@ -92,8 +85,7 @@ const Careers = () => {
         : `/recruitment/public/jobs`;
 
       const res = await API.get(url);
-      const arr = Array.isArray(res.data) ? res.data : [];
-      setJobs(arr);
+      setJobs(Array.isArray(res.data) ? res.data : []);
     } catch (error) {
       console.error("Failed to load jobs", error);
     } finally {
@@ -115,10 +107,10 @@ const Careers = () => {
       if (saved?.trackId) {
         setStatusForm((p) => ({
           email: p.email || saved.email || "",
-          applicationId: p.applicationId || saved.trackId || "",
+          applicationId: p.applicationId || saved.trackId || ""
         }));
       }
-    } catch (_) { }
+    } catch (_) {}
   }, [showStatusModal]);
 
   const handleCheckStatus = async (e) => {
@@ -144,10 +136,19 @@ const Careers = () => {
     return Array.from(set).sort((a, b) => a.localeCompare(b));
   }, [jobs]);
 
+  const employmentTypes = useMemo(() => {
+    const set = new Set();
+    jobs.forEach((j) => {
+      const t = String(j.employmentType || "").trim();
+      if (t) set.add(t);
+    });
+    return Array.from(set);
+  }, [jobs]);
+
   const filteredJobs = useMemo(() => {
     const term = searchTerm.trim().toLowerCase();
 
-    let list = jobs.filter((job) => {
+    const list = jobs.filter((job) => {
       const title = String(job.title || "").toLowerCase();
       const dept = String(job.department || "").toLowerCase();
       const loc = String(job.location || "").toLowerCase();
@@ -161,28 +162,19 @@ const Careers = () => {
         company.includes(term);
 
       if (!matchesTerm) return false;
-
-      if (filters.types.size > 0) {
-        if (!filters.types.has(String(job.employmentType || ""))) return false;
-      }
-
+      if (filters.types.size > 0 && !filters.types.has(String(job.employmentType || ""))) return false;
       if (filters.remoteOnly) {
         const isRemote = loc.includes("remote") || loc.includes("work from home") || loc.includes("wfh");
         if (!isRemote) return false;
       }
-
-      if (filters.dept.size > 0) {
-        if (!filters.dept.has(String(job.department || ""))) return false;
-      }
-
+      if (filters.dept.size > 0 && !filters.dept.has(String(job.department || ""))) return false;
       return true;
     });
 
     list.sort((a, b) => {
       const da = new Date(a.createdAt || 0).getTime();
       const db = new Date(b.createdAt || 0).getTime();
-      if (filters.sort === "oldest") return da - db;
-      return db - da;
+      return filters.sort === "oldest" ? da - db : db - da;
     });
 
     return list;
@@ -198,309 +190,288 @@ const Careers = () => {
   };
 
   const resetFilters = () => {
+    setSearchTerm("");
     setFilters({ types: new Set(), remoteOnly: false, dept: new Set(), sort: "newest" });
   };
 
   return (
     <div className="career-page-wrapper">
-      {/* 1. HERO SECTION (Split Layout) */}
-      <div className="careers-hero">
-        <div className="careers-container hero-split">
+      <SeoHead
+        title="Careers & Open Positions"
+        description="Explore open positions on SmartHrms Careers, submit applications with resume upload, and track application status in real time."
+        path="/careers"
+      />
 
-          <div className="hero-text">
-            <div className="hero-badge">
-              <FaBolt className="text-yellow-400" /> Hiring Now
-            </div>
-            <h1 className="hero-title">
-              Find Your <span className="gradient-text">Dream Job</span> With Us
+      {/* HERO */}
+      <section className="careers-hero">
+        <div className="careers-container hero-split">
+          <div>
+            <span className="sh-eyebrow">Careers</span>
+            <h1 className="sh-h1" style={{ marginTop: 14 }}>
+              Build Your Career <span className="sh-accent">With Us</span>
             </h1>
-            <p className="hero-subtitle">
-              Join a team of innovators and creators. Explore exciting career opportunities that match your passion.
+            <p className="sh-lead" style={{ marginTop: 14 }}>
+              Discover open roles across participating organizations, apply with your resume, and follow your application progress via Track ID.
             </p>
 
-            {/* Glassmorphism Search */}
-            <div className="search-wrapper">
-              <div className="search-hero-box">
-                <FaSearch className="search-icon" />
-                <input
-                  type="text"
-                  className="search-input"
-                  placeholder="Search job title, skills..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                />
-                {searchTerm && (
-                  <button className="clear-search-btn" onClick={() => setSearchTerm("")}>
-                    <FaTimes />
-                  </button>
-                )}
-              </div>
+            <div className="search-hero-box">
+              <LuSearch size={18} color="#64748B" />
+              <input
+                type="search"
+                aria-label="Search open jobs"
+                placeholder="Search job title, department, location, or company..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+              />
+              <button
+                type="button"
+                className="sh-btn-secondary"
+                style={{ padding: "8px 14px", fontSize: "0.84rem" }}
+                onClick={() => setShowStatusModal(true)}
+              >
+                Track Application
+              </button>
             </div>
           </div>
 
-          <div className="hero-image-container">
-            <img
-              src="https://images.unsplash.com/photo-1552664730-d307ca884978?q=80&w=2070&auto=format&fit=crop"
-              alt="Team Collaboration"
-              className="hero-image"
-            />
-          </div>
-
+          <CareersVisual />
         </div>
-      </div>
+      </section>
 
-      {/* 2. MAIN CONTENT (Sidebar + Job Grid) */}
-      <div className="careers-container content-layout">
-
-        {/* Filters Sidebar */}
-        <aside className="filters-panel">
-          <div className="filters-card">
-            <div className="filters-header">
-              <h3><FaFilter /> Filter Jobs</h3>
-              <button className="reset-filters-btn" onClick={resetFilters}>Reset</button>
+      {/* JOB DIRECTORY */}
+      <section className="careers-container">
+        <div className="careers-main-grid">
+          <aside className="filter-sidebar" aria-label="Job filters">
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 7, fontWeight: 800, color: "#172033" }}>
+                <LuFilter size={16} color="#F4510B" /> Filters
+              </span>
+              <button
+                type="button"
+                onClick={resetFilters}
+                style={{ background: "none", border: "none", color: "#F4510B", fontWeight: 700, cursor: "pointer", fontSize: "0.82rem" }}
+              >
+                Reset
+              </button>
             </div>
 
-            <div className="filter-section">
-              <div className="filter-title">Employment Type</div>
-              {["Full-time", "Part-time", "Contract", "Intern"].map((t) => (
-                <label key={t} className="checkbox-row">
-                  <input
-                    type="checkbox"
-                    checked={filters.types.has(t)}
-                    onChange={() => toggleSet("types", t)}
-                  />
-                  <span>{t}</span>
-                </label>
-              ))}
+            <div className="filter-group">
+              <div style={{ fontSize: "0.82rem", fontWeight: 700, color: "#64748B", marginBottom: 8 }}>Work Mode</div>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={filters.remoteOnly}
+                  onChange={(e) => setFilters((p) => ({ ...p, remoteOnly: e.target.checked }))}
+                />
+                Remote / WFH Only
+              </label>
             </div>
 
-            <div className="filter-section">
-              <div className="filter-title">Department</div>
-              {departments.length === 0 ? (
-                <div style={{ color: '#94a3b8', fontStyle: 'italic', fontSize: '0.9rem' }}>No departments</div>
-              ) : (
-                departments.map((d) => (
-                  <label key={d} className="checkbox-row">
+            {employmentTypes.length > 0 && (
+              <div className="filter-group">
+                <div style={{ fontSize: "0.82rem", fontWeight: 700, color: "#64748B", marginBottom: 8 }}>Job Type</div>
+                {employmentTypes.map((type) => (
+                  <label key={type}>
+                    <input
+                      type="checkbox"
+                      checked={filters.types.has(type)}
+                      onChange={() => toggleSet("types", type)}
+                    />
+                    {type}
+                  </label>
+                ))}
+              </div>
+            )}
+
+            {departments.length > 0 && (
+              <div className="filter-group">
+                <div style={{ fontSize: "0.82rem", fontWeight: 700, color: "#64748B", marginBottom: 8 }}>Department</div>
+                {departments.map((d) => (
+                  <label key={d}>
                     <input
                       type="checkbox"
                       checked={filters.dept.has(d)}
                       onChange={() => toggleSet("dept", d)}
                     />
-                    <span>{d}</span>
+                    {d}
                   </label>
-                ))
-              )}
+                ))}
+              </div>
+            )}
+
+            <div className="filter-group">
+              <div style={{ fontSize: "0.82rem", fontWeight: 700, color: "#64748B", marginBottom: 8 }}>Sort By</div>
+              <select
+                value={filters.sort}
+                onChange={(e) => setFilters((p) => ({ ...p, sort: e.target.value }))}
+                style={{ width: "100%", padding: "8px 10px", borderRadius: 8, border: "1px solid #EAE5E0", fontFamily: "inherit" }}
+              >
+                <option value="newest">Newest First</option>
+                <option value="oldest">Oldest First</option>
+              </select>
+            </div>
+          </aside>
+
+          <div>
+            <div style={{ marginBottom: 16, fontSize: "0.9rem", color: "#64748B", fontWeight: 600 }}>
+              Showing <strong style={{ color: "#172033" }}>{filteredJobs.length}</strong> open position{filteredJobs.length === 1 ? "" : "s"}
             </div>
 
-            <div className="filter-section">
-              <label className="checkbox-row">
-                <input
-                  type="checkbox"
-                  checked={filters.remoteOnly}
-                  onChange={() => setFilters(p => ({ ...p, remoteOnly: !p.remoteOnly }))}
-                />
-                <span style={{ fontWeight: 600 }}>Remote / WFH Only</span>
-              </label>
-            </div>
-
-            <button
-              className="track-application-btn"
-              style={{
-                width: '100%',
-                justifyContent: 'center',
-                background: 'var(--primary-color)',
-                color: '#000',
-                fontWeight: '800',
-                marginTop: '10px',
-                padding: '12px',
-                borderRadius: '12px',
-                border: 'none',
-                cursor: 'pointer'
-              }}
-              onClick={() => {
-                setStatusResult(null);
-                setShowStatusModal(true);
-              }}
-            >
-              Track Application
-            </button>
-
-          </div>
-        </aside>
-
-        {/* Jobs Grid */}
-        <div className="job-list-area">
-          <div className="list-header-bar">
-            <h2 className="list-title">
-              Open Positions <span className="count-bubble">{filteredJobs.length}</span>
-            </h2>
-            <select
-              className="sort-select"
-              value={filters.sort}
-              onChange={(e) => setFilters(p => ({ ...p, sort: e.target.value }))}
-            >
-              <option value="newest">Newest First</option>
-              <option value="oldest">Oldest First</option>
-            </select>
-          </div>
-
-          {loading ? (
-            <div className="loader-box">
-              <FaSpinner className="spinner-icon" />
-              <p style={{ marginTop: '1rem', color: '#64748b' }}>Loading positions...</p>
-            </div>
-          ) : filteredJobs.length === 0 ? (
-            <div className="empty-box">
-              <FaSearch style={{ fontSize: '3rem', color: '#cbd5e1', marginBottom: '1rem' }} />
-              <h3>No jobs found</h3>
-              <p style={{ color: '#64748b' }}>Try adjusting your search or filters.</p>
-              <button className="reset-filters-btn" onClick={resetFilters} style={{ marginTop: '1rem' }}>Clear All Filters</button>
-            </div>
-          ) : (
-            <div className="job-grid">
-              {filteredJobs.map((job) => (
-                <div key={job._id} className="job-card-modern">
-                  <div className="job-head">
-                    <div className="company-logo-box">
-                      {(job.companyId?.name || job.companyId?.companyName || "C").charAt(0)}
+            {loading ? (
+              <div className="sh-card" style={{ padding: 48, textAlign: "center", color: "#64748B" }}>
+                <LuLoader size={28} color="#F4510B" />
+                <p style={{ marginTop: 12 }}>Loading open positions...</p>
+              </div>
+            ) : filteredJobs.length === 0 ? (
+              <div className="sh-card" style={{ padding: 48, textAlign: "center" }}>
+                <LuBriefcase size={36} color="#F4510B" style={{ margin: "0 auto 12px" }} />
+                <h2 className="sh-h3">No open positions match your current criteria</h2>
+                <p style={{ color: "#64748B", margin: "8px 0 20px" }}>
+                  There are currently no matching vacancies listed. Try clearing filters or check back soon.
+                </p>
+                {(searchTerm || filters.remoteOnly || filters.types.size > 0 || filters.dept.size > 0) && (
+                  <button type="button" className="sh-btn-secondary" onClick={resetFilters}>
+                    Clear All Filters
+                  </button>
+                )}
+              </div>
+            ) : (
+              <div className="job-grid">
+                {filteredJobs.map((job) => (
+                  <article key={job._id} className="job-card-modern">
+                    <div className="job-head">
+                      <div className="company-logo-box">
+                        {(job.companyId?.name || job.companyId?.companyName || "C").charAt(0)}
+                      </div>
+                      <div>
+                        <h2 className="job-title-text">{job.title}</h2>
+                        <p className="job-company-text">
+                          <LuBuilding2 size={13} />
+                          {job.companyId?.name || job.companyId?.companyName || "Hiring Organization"}
+                        </p>
+                      </div>
+                      {job.employmentType && <span className="job-type-tag">{job.employmentType}</span>}
                     </div>
-                    <div className="job-info-main">
-                      <h3 className="job-title-text">{job.title}</h3>
-                      <p className="job-company-text">
-                        <FaBuilding style={{ fontSize: '0.8rem', marginRight: '4px' }} />
-                        {job.companyId?.name || job.companyId?.companyName || "Company"}
-                      </p>
-                    </div>
-                    {job.employmentType && <span className="job-type-tag">{job.employmentType}</span>}
-                  </div>
 
-                  <div className="job-details-row">
-                    <div className="detail-item">
-                      <FaBriefcase /> {job.experience || "Fresher"}
+                    <div className="job-details-row">
+                      <span className="detail-item"><LuBriefcase size={13} /> {job.experience || "Fresher"}</span>
+                      <span className="detail-item"><LuMapPin size={13} /> {job.location || "Remote"}</span>
+                      <span className="detail-item"><LuIndianRupee size={13} /> {job.salaryRange || "Competitive"}</span>
+                      {job.passingYear && (
+                        <span className="detail-item"><LuGraduationCap size={13} /> Batch {job.passingYear}</span>
+                      )}
                     </div>
-                    <div className="detail-item">
-                      <FaMapMarkerAlt /> {job.location || "Remote"}
-                    </div>
-                    <div className="detail-item">
-                      <FaRupeeSign /> {job.salaryRange || "Competitive"}
-                    </div>
-                    {job.passingYear && (
-                      <div className="detail-item highlight-detail">
-                        <FaGraduationCap /> Batch {job.passingYear}
+
+                    <p className="job-desc">{(job.description || "").substring(0, 150)}...</p>
+
+                    {Array.isArray(job.skills) && job.skills.length > 0 && (
+                      <div className="job-tags">
+                        {job.skills.slice(0, 4).map((skill, i) => (
+                          <span key={i} className="tag-pill">{skill}</span>
+                        ))}
                       </div>
                     )}
-                  </div>
 
-                  <p className="job-desc">
-                    {(job.description || "").substring(0, 150)}...
-                  </p>
-
-                  <div className="job-tags">
-                    {job.skills?.slice(0, 4).map((skill, i) => (
-                      <span key={i} className="tag-pill">{skill}</span>
-                    ))}
-                  </div>
-
-                  <div className="job-footer-row">
-                    <span className="posted-date">
-                      <FaClock /> {timeAgo(job.createdAt)}
-                    </span>
-                    <button className="apply-button" onClick={() => setSelectedJob(job)}>
-                      Apply Now <FaArrowRight />
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* 3. WHY JOIN US - 4 Column Grid */}
-      <section className="why-join-section">
-        <div className="careers-container">
-          <div className="section-head">
-            <h2>Why Join Us?</h2>
-            <p style={{ color: '#64748b' }}>We believe in growth, balance, and innovation.</p>
-          </div>
-          <div className="benefits-grid">
-            <div className="benefit-card">
-              <div className="icon-circle icon-blue"><FaRocket /></div>
-              <h3>Fast-Paced Growth</h3>
-              <p>Accelerate your career with rapid advancement opportunities.</p>
-            </div>
-            <div className="benefit-card">
-              <div className="icon-circle icon-red"><FaHeart /></div>
-              <h3>Health & Wellness</h3>
-              <p>Comprehensive benefits to take care of you and your family.</p>
-            </div>
-            <div className="benefit-card">
-              <div className="icon-circle icon-green"><FaUsers /></div>
-              <h3>Collaborative Culture</h3>
-              <p>Work with humble, talented people who support each other.</p>
-            </div>
-            <div className="benefit-card">
-              <div className="icon-circle icon-purple"><FaLaptopCode /></div>
-              <h3>Flexible Work</h3>
-              <p>Remote options and flexible hours for a healthy work-life balance.</p>
-            </div>
+                    <div className="job-footer-row">
+                      <span className="posted-date"><LuClock size={13} /> {timeAgo(job.createdAt)}</span>
+                      <button type="button" className="sh-btn-primary" style={{ padding: "8px 14px", fontSize: "0.85rem" }} onClick={() => setSelectedJob(job)}>
+                        Apply Now <LuArrowRight size={14} />
+                      </button>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       </section>
 
-      {/* Modals remain mostly the same structure, styled via global CSS or inline if minimal */}
-      {showStatusModal && (
-        <div className="modal-backdrop" onClick={() => setShowStatusModal(false)}>
-          <div className="modal-content animate-pop" onClick={e => e.stopPropagation()}>
-            <div className="modal-header">
-              <h3>Track Application</h3>
-              <button className="close-btn" onClick={() => setShowStatusModal(false)}><FaTimes /></button>
-            </div>
-            <div className="modal-body">
-              <form onSubmit={handleCheckStatus}>
-                <div className="form-group">
-                  <label>Registered Email</label>
-                  <input
-                    type="email"
-                    required
-                    placeholder="e.g. john@example.com"
-                    value={statusForm.email}
-                    onChange={e => setStatusForm({ ...statusForm, email: e.target.value })}
-                  />
+      {/* WHY JOIN US */}
+      <section className="why-join-section">
+        <div className="careers-container">
+          <div style={{ textAlign: "center", maxWidth: 600, margin: "0 auto" }}>
+            <h2 className="sh-h2">Why Work With Us</h2>
+            <p className="sh-lead" style={{ marginTop: 8 }}>Transparent hiring, structured onboarding, and collaborative teams.</p>
+          </div>
+          <div className="benefits-grid">
+            {[
+              { icon: LuRocket, title: "Meaningful Work", desc: "Contribute to real software and operational impact." },
+              { icon: LuHeart, title: "People-First Culture", desc: "Supportive policies built around fairness and clarity." },
+              { icon: LuUsers, title: "Collaborative Teams", desc: "Work closely with engineering, HR, and product teams." },
+              { icon: LuLaptop, title: "Flexible Balance", desc: "Structured leave and WFH workflows backed by clear expectations." }
+            ].map((b) => {
+              const Icon = b.icon;
+              return (
+                <div key={b.title} className="benefit-card">
+                  <span style={{ width: 40, height: 40, borderRadius: 10, background: "#FFF1E8", display: "grid", placeItems: "center" }}>
+                    <Icon size={18} color="#F4510B" />
+                  </span>
+                  <h3>{b.title}</h3>
+                  <p>{b.desc}</p>
                 </div>
-                <div className="form-group">
-                  <label>Application ID / Track ID</label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="e.g. APP-123456-78"
-                    value={statusForm.applicationId}
-                    onChange={e => setStatusForm({ ...statusForm, applicationId: e.target.value })}
-                  />
-                </div>
-                <button type="submit" className="btn-primary w-full" disabled={statusLoading}>
-                  {statusLoading ? <FaSpinner className="spin" /> : "Check Status"}
-                </button>
-              </form>
+              );
+            })}
+          </div>
+        </div>
+      </section>
 
-              {statusResult && (
-                <div className="status-result-card animate-fade-in-up">
-                  <div className="status-header">
-                    <h4>{statusResult.jobTitle}</h4>
-                    {/* Using inline util for color still valid or move to CSS class */}
-                    <span className={`status-badge ${stageColor(statusResult.stage)}`}>
-                      {statusResult.stage}
-                    </span>
-                  </div>
-                  <div className="status-timeline">
-                    <p className="last-updated">Last Updated: {new Date(statusResult.updatedAt).toLocaleDateString()}</p>
-                    <div className="feedback-box">
-                      {statusResult.feedback}
-                    </div>
-                  </div>
-                </div>
-              )}
+      {/* STATUS MODAL */}
+      {showStatusModal && (
+        <div className="careers-modal-backdrop" onClick={() => setShowStatusModal(false)}>
+          <div className="careers-modal-card" onClick={(e) => e.stopPropagation()}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+              <h3 className="sh-h3">Track Application Status</h3>
+              <button
+                type="button"
+                onClick={() => setShowStatusModal(false)}
+                aria-label="Close modal"
+                style={{ background: "none", border: "none", cursor: "pointer", color: "#64748B" }}
+              >
+                <LuX size={20} />
+              </button>
             </div>
+            <form onSubmit={handleCheckStatus} style={{ display: "grid", gap: 14 }}>
+              <div>
+                <label style={{ display: "block", fontSize: "0.84rem", fontWeight: 700, marginBottom: 5 }}>Registered Email</label>
+                <input
+                  type="email"
+                  required
+                  placeholder="candidate@example.com"
+                  value={statusForm.email}
+                  onChange={(e) => setStatusForm({ ...statusForm, email: e.target.value })}
+                  style={{ width: "100%", padding: "10px 12px", borderRadius: 10, border: "1px solid #EAE5E0", fontFamily: "inherit" }}
+                />
+              </div>
+              <div>
+                <label style={{ display: "block", fontSize: "0.84rem", fontWeight: 700, marginBottom: 5 }}>Track ID</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. APP-123456-78"
+                  value={statusForm.applicationId}
+                  onChange={(e) => setStatusForm({ ...statusForm, applicationId: e.target.value })}
+                  style={{ width: "100%", padding: "10px 12px", borderRadius: 10, border: "1px solid #EAE5E0", fontFamily: "inherit" }}
+                />
+              </div>
+              <button type="submit" className="sh-btn-primary" disabled={statusLoading}>
+                {statusLoading ? "Checking..." : "Check Status"}
+              </button>
+            </form>
+
+            {statusResult && (
+              <div style={{ marginTop: 18, padding: 14, borderRadius: 12, background: "#FFF9F5", border: "1px solid #EAE5E0" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                  <strong style={{ color: "#172033" }}>{statusResult.jobTitle}</strong>
+                  <span className={`sh-stage-pill ${stageClass(statusResult.stage)}`}>{statusResult.stage}</span>
+                </div>
+                <div style={{ fontSize: "0.8rem", color: "#64748B", marginTop: 6 }}>
+                  Last Updated: {new Date(statusResult.updatedAt).toLocaleDateString()}
+                </div>
+                {statusResult.feedback && (
+                  <div style={{ fontSize: "0.88rem", color: "#334155", marginTop: 8 }}>{statusResult.feedback}</div>
+                )}
+              </div>
+            )}
           </div>
         </div>
       )}

@@ -2,10 +2,10 @@
 const express = require('express');
 const router = express.Router();
 
-const { protect, authorize, requireSubscription } = require('../middleware/authMiddleware');
+const { protect, authorize, requireActiveUser, requireSubscription } = require('../middleware/authMiddleware');
 const { uploadTaskFiles } = require('../middleware/uploadMiddleware');
 
-router.use(protect, requireSubscription);
+router.use(protect, requireActiveUser, requireSubscription);
 
 const {
   assignTask,

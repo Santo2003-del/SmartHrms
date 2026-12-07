@@ -135,81 +135,61 @@ const CompanyLogin = () => {
 
       <style>{`
         .company-login-page {
-          min-height: 100vh; display:flex; align-items:center; justify-content:center;
-          background: #050505; padding: 20px;
-          color: #fff; font-family: 'Plus Jakarta Sans', sans-serif;
+          min-height: 88vh; display:flex; align-items:center; justify-content:center;
+          background: #FFF9F5; padding: 24px;
+          color: #172033; font-family: var(--sh-font, 'DM Sans', sans-serif);
         }
         .company-card{
-          width:100%; max-width:460px; background:#111; border-radius:24px;
-          padding: 50px 40px; 
-          border: 1px solid rgba(0, 198, 255, 0.2);
-          box-shadow: 0 0 50px rgba(0, 198, 255, 0.1);
-          transition: transform .35s ease, box-shadow .35s ease;
+          width:100%; max-width:440px; background:#FFFFFF; border-radius:18px;
+          padding: 42px 34px;
+          border: 1px solid #EAE5E0;
+          box-shadow: 0 20px 44px -12px rgba(23, 32, 51, 0.08);
         }
-        .company-card:hover{ 
-          transform: translateY(-6px); 
-          box-shadow: 0 0 70px rgba(0, 198, 255, 0.15); 
-          border-color: rgba(0, 198, 255, 0.4);
-        }
-        .float-in{ animation: floatIn .7s ease; }
-        @keyframes floatIn { from{opacity:0; transform: translateY(30px);} to{opacity:1; transform: translateY(0);} }
-
-        .company-header{ text-align:center; margin-bottom:34px; }
+        .company-header{ text-align:center; margin-bottom:28px; }
         .company-icon{
-          width:72px; height:72px; border-radius:22px;
-          background: rgba(0, 198, 255, 0.1);
-          color: #00c6ff; display:flex; align-items:center; justify-content:center;
-          margin: 0 auto 14px; font-size:32px; 
-          box-shadow: 0 0 20px rgba(0, 198, 255, 0.2);
-          border: 1px solid rgba(0, 198, 255, 0.3);
+          width:60px; height:60px; border-radius:14px;
+          background: #FFF1E8; color: #F4510B;
+          display:flex; align-items:center; justify-content:center;
+          margin: 0 auto 14px; font-size:26px;
         }
-        .company-header h2{ margin:0; font-size:1.75rem; font-weight:800; color:#fff; }
-        .company-header p{ margin-top:6px; font-size:.95rem; color:#94a3b8; }
-
-        .company-form{ display:flex; flex-direction:column; gap: 18px; }
+        .company-header h2{ margin:0; font-size:1.6rem; font-weight:800; color:#172033; }
+        .company-header p{ margin-top:6px; font-size:.94rem; color:#64748B; }
+        .company-form{ display:flex; flex-direction:column; gap: 16px; }
         .company-input{ position:relative; }
         .field-icon{
-          position:absolute; left:16px; top:50%; transform: translateY(-50%);
-          color:#00c6ff; font-size:.95rem;
+          position:absolute; left:15px; top:50%; transform: translateY(-50%);
+          color:#F4510B; font-size:.95rem;
         }
         .company-input input{
           width:100%; box-sizing:border-box;
-          padding: 16px 16px 16px 48px; border-radius:14px;
-          border: 1px solid #333; font-size:.95rem;
-          background:#0a0a0a; color: #fff; outline:none; transition:.25s;
+          padding: 13px 14px 13px 44px; border-radius:10px;
+          border: 1px solid #EAE5E0; font-size:.95rem;
+          background:#FFFFFF; color: #172033; outline:none; transition:.2s;
+          font-family: inherit;
         }
         .company-input input:focus{
-          background:#000; border-color:#00c6ff;
-          box-shadow: 0 0 0 4px rgba(0, 198, 255, 0.1);
+          border-color:#F4510B;
+          box-shadow: 0 0 0 3px rgba(244, 81, 11, 0.12);
         }
         .company-btn{
-          margin-top: 10px; padding: 16px; border-radius: 14px; border:none;
-          background: linear-gradient(135deg, #00c6ff, #0072ff);
-          color:#fff; font-weight:800; font-size:1rem; cursor:pointer; transition:.3s;
-          box-shadow: 0 0 20px rgba(0, 198, 255, 0.4);
+          margin-top: 6px; padding: 13px; border-radius: 10px; border:none;
+          background: #F4510B; color:#fff; font-weight:700; font-size:0.98rem;
+          cursor:pointer; transition:.2s; font-family: inherit;
+          box-shadow: 0 6px 16px rgba(244, 81, 11, 0.22);
         }
-        .company-btn:hover{ 
-          transform: translateY(-2px); 
-          box-shadow: 0 0 30px rgba(0, 198, 255, 0.6); 
-        }
-        .company-btn:disabled{ background:#333; box-shadow:none; cursor:not-allowed; color: #666; }
-
-        .company-footer{ margin-top: 30px; text-align:center; font-size:.9rem; color:#94a3b8; }
+        .company-btn:hover{ background: #D94306; }
+        .company-btn:disabled{ background:#CBD5E1; box-shadow:none; cursor:not-allowed; }
+        .company-footer{ margin-top: 24px; text-align:center; font-size:.9rem; color:#64748B; }
         .company-footer a{
-          margin-left:6px; color:#00c6ff; font-weight:700; text-decoration:none;
+          margin-left:6px; color:#F4510B; font-weight:700; text-decoration:none;
           display:inline-flex; align-items:center; gap:6px;
         }
-        .company-footer a:hover { }
-        
         .security-note{
-          margin-top: 16px; font-size:.75rem; color:#64748b;
-          display:flex; justify-content:center; align-items:center; gap:6px;
-          font-weight:700;
+          margin-top: 14px; font-size:.78rem; color:#64748B;
+          display:flex; justify-content:center; align-items:center; gap:6px; font-weight:600;
         }
-
         @media (max-width:480px){
-          .company-card{ padding: 36px 22px; border-radius:0; box-shadow:none; border: none; }
-          .company-login-page{ padding:0; }
+          .company-card{ padding: 30px 20px; }
         }
       `}</style>
     </div>

@@ -1,11 +1,11 @@
 const express = require('express');
 const router = express.Router();
 
-const { protect, hrOnly, requireSubscription } = require('../middleware/authMiddleware');
+const { protect, hrOnly, requireActiveUser, requireSubscription } = require('../middleware/authMiddleware');
 const controller = require('../controllers/attendanceController');
 
-// Apply subscription check to all routes
-router.use(protect, requireSubscription);
+// Apply auth, active user check, and subscription check to all routes
+router.use(protect, requireActiveUser, requireSubscription);
 
 // EMPLOYEE
 router.post('/punch-in', controller.punchIn);
