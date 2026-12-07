@@ -23,6 +23,7 @@ export interface PendingAuthCode {
 
 export interface McpSession {
   accessToken: string;
+  refreshToken: string;
   clientId: string;
   scope: string;
   hrmsJwt: string;
@@ -127,19 +128,43 @@ export function consumeAuthCode(code: string): PendingAuthCode | null {
   return Date.now() <= record.expiresAt ? record : null;
 }
 
-// Step C: Har HR user ka alag MCP access token & HRMS JWT session save karna
+// Step C: Har HR user ka alag MCP access token + refresh token session save karna
 export function createAccessSession(
-  data: Omit<McpSession, "accessToken" | "expiresAt">,
+  data: Omit<McpSession, "accessToken" | "refreshToken" | "expiresAt">,
   ttlSeconds = 3600
 ): McpSession {
   const session: McpSession = {
     ...data,
     accessToken: `mcp_tok_${randomToken(32)}`,
+    refreshToken: `mcp_ref_${randomToken(32)}`,
     expiresAt: Date.now() + ttlSeconds * 1000
   };
   sessions.set(session.accessToken, session);
   saveStore();
   return session;
+}
+
+// Google Gemini jaise clients refresh_token bhej kar naya access_token lete hain
+export function refreshAccessSession(
+  refreshToken: string,
+  clientId: string,
+  ttlSeconds = 3600
+): McpSession | null {
+  for (const [oldToken, session] of sessions.entries()) {
+    if (session.refreshToken === refreshToken && session.clientId === clientId) {
+      sessions.delete(oldToken);
+      return createAccessSession(
+        {
+          clientId: session.clientId,
+          scope: session.scope,
+          hrmsJwt: session.hrmsJwt,
+          user: session.user
+        },
+        ttlSeconds
+      );
+    }
+  }
+  return null;
 }
 
 export function getAccessSession(accessToken: string): McpSession | null {
@@ -153,8 +178,16 @@ export function getAccessSession(accessToken: string): McpSession | null {
   return session;
 }
 
-export function revokeAccessSession(accessToken: string): boolean {
-  const removed = sessions.delete(accessToken);
+export function revokeAccessSession(token: string): boolean {
+  let removed = sessions.delete(token);
+  if (!removed) {
+    for (const [key, session] of sessions.entries()) {
+      if (session.refreshToken === token) {
+        removed = sessions.delete(key);
+        break;
+      }
+    }
+  }
   if (removed) saveStore();
   return removed;
 }

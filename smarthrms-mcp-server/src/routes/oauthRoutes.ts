@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import type { FastifyInstance, FastifyReply } from "fastify";
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import {
   buildOAuthProtectedResourceMetadata,
   type OAuthMetadata
@@ -12,6 +12,7 @@ import {
   createAccessSession,
   createAuthCode,
   ensureOAuthClient,
+  refreshAccessSession,
   registerOAuthClient,
   revokeAccessSession
 } from "../services/oauthStore.js";
@@ -29,8 +30,12 @@ function getOAuthMetadata(): OAuthMetadata {
     revocation_endpoint: `${env.MCP_PUBLIC_URL}/oauth/revoke`,
     scopes_supported: SCOPES,
     response_types_supported: ["code"],
-    grant_types_supported: ["authorization_code"],
-    token_endpoint_auth_methods_supported: ["none", "client_secret_post"],
+    grant_types_supported: ["authorization_code", "refresh_token"],
+    token_endpoint_auth_methods_supported: [
+      "none",
+      "client_secret_post",
+      "client_secret_basic"
+    ],
     code_challenge_methods_supported: ["S256"]
   };
 }
@@ -71,6 +76,22 @@ function verifyPkce(codeVerifier: string, expectedChallenge: string): boolean {
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
+// Body ya Authorization: Basic header dono se client_id nikalne ka helper
+function extractClientId(request: FastifyRequest, bodyClientId?: string): string {
+  if (bodyClientId) return bodyClientId;
+  const auth = request.headers.authorization;
+  if (auth && auth.startsWith("Basic ")) {
+    try {
+      const decoded = Buffer.from(auth.slice(6).trim(), "base64").toString("utf8");
+      const [id] = decoded.split(":");
+      if (id) return decodeURIComponent(id);
+    } catch {
+      // Ignore malformed basic auth header
+    }
+  }
+  return "";
+}
+
 const RegisterSchema = z.object({
   client_name: z.string().trim().min(1).max(120).optional(),
   redirect_uris: z.array(z.string().url()).min(1).max(10)
@@ -94,12 +115,18 @@ const AuthFormSchema = AuthQuerySchema.omit({
   password: z.string().min(1)
 });
 
-const TokenSchema = z.object({
+const AuthCodeGrantSchema = z.object({
   grant_type: z.literal("authorization_code"),
   code: z.string().min(1),
   redirect_uri: z.string().url(),
-  client_id: z.string().min(1),
+  client_id: z.string().min(1).optional(),
   code_verifier: z.string().min(43).max(128)
+});
+
+const RefreshGrantSchema = z.object({
+  grant_type: z.literal("refresh_token"),
+  refresh_token: z.string().min(1),
+  client_id: z.string().min(1).optional()
 });
 
 export function registerOAuthRoutes(app: FastifyInstance) {
@@ -123,7 +150,7 @@ export function registerOAuthRoutes(app: FastifyInstance) {
     dangerouslyAllowInsecureIssuerUrl: env.IS_LOCAL_HTTP
   });
 
-  // 1. OAuth Discovery endpoints (AI client inhe padh kar login URL dhoondhta hai)
+  // 1. OAuth Discovery endpoints
   app.get("/.well-known/oauth-protected-resource/mcp", async (_req, reply) => {
     setCors(reply);
     return resourceMetadata;
@@ -164,12 +191,13 @@ export function registerOAuthRoutes(app: FastifyInstance) {
       parsed.data.client_name,
       parsed.data.redirect_uris
     );
+    console.log(`[OAuth] Registered client: ${client.clientName} (${client.clientId})`);
 
     return reply.code(201).send({
       client_id: client.clientId,
       client_name: client.clientName,
       redirect_uris: client.redirectUris,
-      grant_types: ["authorization_code"],
+      grant_types: ["authorization_code", "refresh_token"],
       response_types: ["code"],
       token_endpoint_auth_method: "none"
     });
@@ -226,7 +254,6 @@ export function registerOAuthRoutes(app: FastifyInstance) {
     }
 
     try {
-      // Existing SmartHRMS /api/auth/login se credentials verify karte hain
       const login = await hrmsLogin(form.email, form.password);
 
       const authCode = createAuthCode({
@@ -237,6 +264,8 @@ export function registerOAuthRoutes(app: FastifyInstance) {
         hrmsJwt: login.token,
         user: login.user
       });
+
+      console.log(`[OAuth] Authorized user role=${login.user.role} for client=${client.clientId}`);
 
       const redirectUrl = new URL(form.redirect_uri);
       redirectUrl.searchParams.set("code", authCode.code);
@@ -258,11 +287,46 @@ export function registerOAuthRoutes(app: FastifyInstance) {
     }
   });
 
-  // 5. One-time code ko per-user MCP access token mein badalna
+  // 5. One-time code ya refresh_token se per-user MCP access token dena
   app.post("/oauth/token", async (request, reply) => {
     setCors(reply);
-    const parsed = TokenSchema.safeParse(request.body);
+    const body = (request.body || {}) as Record<string, unknown>;
+
+    // Case A: refresh_token flow (Gemini/Claude renewal ke liye)
+    if (body.grant_type === "refresh_token") {
+      const parsed = RefreshGrantSchema.safeParse(body);
+      if (!parsed.success) {
+        return reply.code(400).send({
+          error: "invalid_request",
+          error_description: "Missing refresh_token."
+        });
+      }
+
+      const clientId = extractClientId(request, parsed.data.client_id);
+      const renewed = clientId
+        ? refreshAccessSession(parsed.data.refresh_token, clientId, TOKEN_TTL_SECONDS)
+        : null;
+
+      if (!renewed) {
+        return reply.code(400).send({
+          error: "invalid_grant",
+          error_description: "Invalid or expired refresh_token."
+        });
+      }
+
+      return reply.code(200).send({
+        access_token: renewed.accessToken,
+        token_type: "Bearer",
+        expires_in: TOKEN_TTL_SECONDS,
+        refresh_token: renewed.refreshToken,
+        scope: renewed.scope
+      });
+    }
+
+    // Case B: authorization_code flow
+    const parsed = AuthCodeGrantSchema.safeParse(body);
     if (!parsed.success) {
+      console.log("[OAuth] Token 400 invalid_request:", Object.keys(body));
       return reply.code(400).send({
         error: "invalid_request",
         error_description: "Missing required OAuth token parameters."
@@ -270,14 +334,17 @@ export function registerOAuthRoutes(app: FastifyInstance) {
     }
 
     const req = parsed.data;
+    const clientId = extractClientId(request, req.client_id);
     const record = consumeAuthCode(req.code);
 
     if (
       !record ||
-      record.clientId !== req.client_id ||
+      !clientId ||
+      record.clientId !== clientId ||
       record.redirectUri !== req.redirect_uri ||
       !verifyPkce(req.code_verifier, record.codeChallenge)
     ) {
+      console.log(`[OAuth] Token 400 invalid_grant for client=${clientId}`);
       return reply.code(400).send({
         error: "invalid_grant",
         error_description: "Invalid, expired, or mismatched authorization code."
@@ -294,10 +361,13 @@ export function registerOAuthRoutes(app: FastifyInstance) {
       TOKEN_TTL_SECONDS
     );
 
+    console.log(`[OAuth] Issued MCP token + refresh_token for client=${clientId}`);
+
     return reply.code(200).send({
       access_token: session.accessToken,
       token_type: "Bearer",
       expires_in: TOKEN_TTL_SECONDS,
+      refresh_token: session.refreshToken,
       scope: session.scope
     });
   });
