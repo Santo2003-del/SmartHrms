@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
-import API from "../../services/api";
+import API, { changeCompanyPassword } from "../../services/api";
 import { useAuth } from "../../context/AuthContext";
 import { toast } from "react-toastify";
 import {
@@ -24,6 +24,9 @@ import {
   FaPlus,
   FaMoneyBillWave,
   FaTimes, // Added for Modal Close
+  FaKey,
+  FaEye,
+  FaEyeSlash
 } from "react-icons/fa";
 
 import { getAssetUrl } from "../../utils/assetUrl";
@@ -97,6 +100,19 @@ const CompanyDashboard = () => {
   const [signaturePreview, setSignaturePreview] = useState(null);
   const [signatureFile, setSignatureFile] = useState(null);
   const [savingSlipSettings, setSavingSlipSettings] = useState(false);
+
+  // Company Admin Change Password State
+  const [pwdForm, setPwdForm] = useState({
+    currentPassword: "",
+    newPassword: "",
+    confirmPassword: "",
+  });
+  const [showPwdFields, setShowPwdFields] = useState({
+    cur: false,
+    next: false,
+    conf: false,
+  });
+  const [savingPassword, setSavingPassword] = useState(false);
 
 
 
@@ -328,6 +344,38 @@ const CompanyDashboard = () => {
       toast.error(err?.response?.data?.message || "Failed to save salary slip settings");
     } finally {
       setSavingSlipSettings(false);
+    }
+  };
+
+  const handlePasswordChange = async (e) => {
+    e.preventDefault();
+    if (savingPassword) return;
+
+    if (!pwdForm.currentPassword || !pwdForm.newPassword) {
+      return toast.warning("Please enter current and new password.");
+    }
+    if (pwdForm.newPassword.length < 6) {
+      return toast.warning("New password must be at least 6 characters.");
+    }
+    if (pwdForm.newPassword !== pwdForm.confirmPassword) {
+      return toast.warning("New password and Confirm password do not match.");
+    }
+
+    try {
+      setSavingPassword(true);
+      const res = await changeCompanyPassword({
+        currentPassword: pwdForm.currentPassword,
+        newPassword: pwdForm.newPassword,
+      });
+      if (res?.data?.token) {
+        localStorage.setItem("token", res.data.token);
+      }
+      toast.success(res?.data?.message || "Password updated successfully ✅");
+      setPwdForm({ currentPassword: "", newPassword: "", confirmPassword: "" });
+    } catch (err) {
+      toast.error(err?.response?.data?.message || "Failed to update password");
+    } finally {
+      setSavingPassword(false);
     }
   };
 
@@ -899,6 +947,97 @@ const CompanyDashboard = () => {
 
                 <button type="submit" className="saveBtn" disabled={savingSlipSettings} style={{ marginTop: '12px' }}>
                   {savingSlipSettings ? "Saving..." : "Save Salary Slip Customization"} <FaSave />
+                </button>
+              </div>
+            </form>
+          </div>
+
+          {/* --- ACCOUNT SECURITY / CHANGE PASSWORD --- */}
+          <div className="settingsCard" id="account-security" style={{ marginTop: '24px' }}>
+            <div className="settingsHead">
+              <div className="shLeft">
+                <div className="shIcon" style={{ background: '#fff1e8', color: '#f4510b' }}>
+                  <FaKey />
+                </div>
+                <div>
+                  <h3>Account Security &amp; Password</h3>
+                  <p>Update your Company Admin login password anytime</p>
+                </div>
+              </div>
+            </div>
+
+            <form className="settingsForm" onSubmit={handlePasswordChange}>
+              <div className="formGrid">
+                <div className="fg">
+                  <label><FaKey /> Current Password</label>
+                  <div style={{ position: 'relative' }}>
+                    <input
+                      type={showPwdFields.cur ? "text" : "password"}
+                      value={pwdForm.currentPassword}
+                      onChange={(e) => setPwdForm((p) => ({ ...p, currentPassword: e.target.value }))}
+                      placeholder="Enter current password"
+                      required
+                      style={{ paddingRight: 40 }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPwdFields((s) => ({ ...s, cur: !s.cur }))}
+                      aria-label="Toggle current password visibility"
+                      style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: '#64748b', cursor: 'pointer' }}
+                    >
+                      {showPwdFields.cur ? <FaEyeSlash /> : <FaEye />}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="fg">
+                  <label><FaKey /> New Password</label>
+                  <div style={{ position: 'relative' }}>
+                    <input
+                      type={showPwdFields.next ? "text" : "password"}
+                      value={pwdForm.newPassword}
+                      onChange={(e) => setPwdForm((p) => ({ ...p, newPassword: e.target.value }))}
+                      placeholder="Minimum 6 characters"
+                      minLength={6}
+                      required
+                      style={{ paddingRight: 40 }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPwdFields((s) => ({ ...s, next: !s.next }))}
+                      aria-label="Toggle new password visibility"
+                      style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: '#64748b', cursor: 'pointer' }}
+                    >
+                      {showPwdFields.next ? <FaEyeSlash /> : <FaEye />}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="fg">
+                  <label><FaKey /> Confirm New Password</label>
+                  <div style={{ position: 'relative' }}>
+                    <input
+                      type={showPwdFields.conf ? "text" : "password"}
+                      value={pwdForm.confirmPassword}
+                      onChange={(e) => setPwdForm((p) => ({ ...p, confirmPassword: e.target.value }))}
+                      placeholder="Re-enter new password"
+                      minLength={6}
+                      required
+                      style={{ paddingRight: 40 }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPwdFields((s) => ({ ...s, conf: !s.conf }))}
+                      aria-label="Toggle confirm password visibility"
+                      style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: '#64748b', cursor: 'pointer' }}
+                    >
+                      {showPwdFields.conf ? <FaEyeSlash /> : <FaEye />}
+                    </button>
+                  </div>
+                </div>
+
+                <button type="submit" className="saveBtn" disabled={savingPassword} style={{ marginTop: '10px' }}>
+                  {savingPassword ? "Updating Password..." : "Update Company Admin Password"} <FaSave />
                 </button>
               </div>
             </form>

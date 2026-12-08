@@ -31,13 +31,14 @@ const safeStr = (v) => (v === null || v === undefined ? "" : String(v));
 const normalizeRole = (role = "") => safeStr(role).trim().toUpperCase().replace(/\s+/g, "_");
 
 const pickCompanyDisplayName = (item) => item?.name || item?.companyName || "Company";
-const pickCompanyEmail = (item) => item?.email || "";
-const pickCompanyPhone = (item) => item?.mobile || item?.phone || "";
+const pickCompanyEmail = (item) => item?.ownerEmail || item?.email || "";
+const pickCompanyPhone = (item) => item?.ownerMobile || item?.mobile || item?.phone || "";
 const pickCompanyAddress = (item) => item?.location?.address || item?.address || "";
 
 const isCompanyActive = (c) => {
   const st = String(c?.status || "Active").toLowerCase();
-  return st !== "inactive" && st !== "deleted";
+  const subSt = String(c?.subscriptionStatus || "Active").toLowerCase();
+  return st === "active" && subSt === "active";
 };
 
 const SuperAdminDashboard = () => {
@@ -48,6 +49,7 @@ const SuperAdminDashboard = () => {
   const [syncing, setSyncing] = useState(false);
 
   const [activeTab, setActiveTab] = useState("clients"); // clients | inquiries | requests
+  const [clientFilter, setClientFilter] = useState("all"); // all | active | blocked | expired
   const [searchTerm, setSearchTerm] = useState("");
 
   const [inquiries, setInquiries] = useState([]);
@@ -139,15 +141,26 @@ const SuperAdminDashboard = () => {
   const activeCompanies = useMemo(() => companies.filter(isCompanyActive), [companies]);
 
   const limitRequests = useMemo(
-    () => activeCompanies.filter((c) => (c?.hrLimitRequest || "") === "Pending"),
-    [activeCompanies]
+    () => companies.filter((c) => (c?.hrLimitRequest || "") === "Pending"),
+    [companies]
   );
 
   const list = useMemo(() => {
     if (activeTab === "inquiries") return pendingInquiries;
     if (activeTab === "requests") return limitRequests;
-    return activeCompanies;
-  }, [activeTab, activeCompanies, pendingInquiries, limitRequests]);
+    if (clientFilter === "active") return companies.filter(isCompanyActive);
+    if (clientFilter === "blocked") {
+      return companies.filter((c) => {
+        const st = String(c?.status || "").toLowerCase();
+        const subSt = String(c?.subscriptionStatus || "").toLowerCase();
+        return st === "suspended" || st === "inactive" || subSt === "suspended";
+      });
+    }
+    if (clientFilter === "expired") {
+      return companies.filter((c) => String(c?.subscriptionStatus || "").toLowerCase() === "expired");
+    }
+    return companies;
+  }, [activeTab, clientFilter, companies, pendingInquiries, limitRequests]);
 
   const filtered = useMemo(() => {
     const q = searchTerm.trim().toLowerCase();
@@ -176,12 +189,12 @@ const SuperAdminDashboard = () => {
   const handleRejectOrDelete = async (id, type) => {
     const msg =
       type === "reject"
-        ? "Reject this inquiry? (Irreversible)"
-        : "Delete this company? (It will be archived and hidden from Clients)";
+        ? "Reject and remove this inquiry?"
+        : "Permanently DELETE this company and ALL its users, inquiries, attendance, and HR data? (Use Block if you only want to pause access while keeping data)";
     if (!window.confirm(`⚠️ ${msg}`)) return;
 
     try {
-      const endpoint = type === "reject" ? `/superadmin/inquiry/${id}` : `/superadmin/company/${id}`;
+      const endpoint = type === "reject" ? `/superadmin/inquiry/${id}` : `/superadmin/company/${id}?hard=true`;
       await API.delete(endpoint);
 
       if (type === "delete") {
@@ -190,10 +203,29 @@ const SuperAdminDashboard = () => {
         setInquiries((prev) => prev.filter((i) => i._id !== id));
       }
 
-      toast.success("Action Completed ✅");
+      toast.success(type === "delete" ? "Company & all data permanently deleted ✅" : "Action Completed ✅");
       fetchData();
     } catch (err) {
       toast.error(err?.response?.data?.message || "Failed");
+    }
+  };
+
+  const handleToggleCompanyStatus = async (comp) => {
+    if (!comp?._id) return;
+    const isCurrentlyBlocked = comp.status !== "Active" || comp.subscriptionStatus === "Suspended";
+    const nextStatus = isCurrentlyBlocked ? "Active" : "Suspended";
+    const confirmMsg = isCurrentlyBlocked
+      ? `Activate ${pickCompanyDisplayName(comp)}? All existing dashboard data will be accessible immediately.`
+      : `Block / Deactivate ${pickCompanyDisplayName(comp)}? Company Admin, HR, and Staff login will be blocked while preserving all company data.`;
+
+    if (!window.confirm(confirmMsg)) return;
+
+    try {
+      const res = await API.put(`/superadmin/company/${comp._id}/status`, { status: nextStatus });
+      toast.success(res?.data?.message || "Company status updated ✅");
+      fetchData();
+    } catch (err) {
+      toast.error(err?.response?.data?.message || "Failed to update company status");
     }
   };
 
@@ -423,9 +455,23 @@ const SuperAdminDashboard = () => {
 
           <div className="sad-actions-row">
             {activeTab === "clients" && (
-              <button className="sa-btn sa-btn-primary" onClick={() => setShowAddCompanyModal(true)}>
-                <FaUserPlus /> Add Company
-              </button>
+              <>
+                <select
+                  aria-label="Filter clients by status"
+                  className="sad-input"
+                  style={{ width: "auto", padding: "8px 12px" }}
+                  value={clientFilter}
+                  onChange={(e) => setClientFilter(e.target.value)}
+                >
+                  <option value="all">All Clients ({companies.length})</option>
+                  <option value="active">Active ({activeCompanies.length})</option>
+                  <option value="blocked">Blocked / Deactivated</option>
+                  <option value="expired">Trial / Plan Expired</option>
+                </select>
+                <button className="sa-btn sa-btn-primary" onClick={() => setShowAddCompanyModal(true)}>
+                  <FaUserPlus /> Add Company
+                </button>
+              </>
             )}
             <button className="sa-btn sa-btn-outline" onClick={fetchData} disabled={syncing}>
               <FaSync className={syncing ? "spin" : ""} /> Sync
@@ -506,8 +552,19 @@ const SuperAdminDashboard = () => {
                               <button className="sa-btn sa-btn-outline" onClick={() => openSubModal(item)} title="Manage Subscription & Offline Activation">
                                 <FaKey /> Plan
                               </button>
-                              <button className="sa-btn sa-btn-outline" onClick={() => openEditModal(item)}><FaEdit /></button>
-                              <button className="sa-btn sa-btn-danger" onClick={() => handleRejectOrDelete(item._id, "delete")}><FaTrash /></button>
+                              <button
+                                className="sa-btn sa-btn-outline"
+                                style={{
+                                  borderColor: (item.status !== "Active" || item.subscriptionStatus === "Suspended") ? "#10b981" : "#f59e0b",
+                                  color: (item.status !== "Active" || item.subscriptionStatus === "Suspended") ? "#059669" : "#d97706"
+                                }}
+                                onClick={() => handleToggleCompanyStatus(item)}
+                                title={(item.status !== "Active" || item.subscriptionStatus === "Suspended") ? "Activate / Unblock Company" : "Block / Deactivate Company"}
+                              >
+                                {(item.status !== "Active" || item.subscriptionStatus === "Suspended") ? <><FaCheck /> Activate</> : <><FaBan /> Block</>}
+                              </button>
+                              <button className="sa-btn sa-btn-outline" onClick={() => openEditModal(item)} title="Edit Company / Reset Password"><FaEdit /></button>
+                              <button className="sa-btn sa-btn-danger" onClick={() => handleRejectOrDelete(item._id, "delete")} title="Permanently Delete Company & All Data"><FaTrash /></button>
                             </>
                           )}
                           {activeTab === "inquiries" && (
@@ -555,6 +612,10 @@ const SuperAdminDashboard = () => {
               <div className="sad-fg">
                 <label className="sad-label">Phone</label>
                 <input className="sad-input" value={editForm.mobile} onChange={e => setEditForm({ ...editForm, mobile: e.target.value })} />
+              </div>
+              <div className="sad-fg">
+                <label className="sad-label">Reset Admin Password (Optional)</label>
+                <input className="sad-input" type="password" placeholder="Leave blank to keep unchanged" value={editForm.password} onChange={e => setEditForm({ ...editForm, password: e.target.value })} />
               </div>
               <div className="sad-fg sad-fg-full">
                 <label className="sad-label">Address</label>

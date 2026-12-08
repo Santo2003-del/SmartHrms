@@ -7,6 +7,8 @@ const mongoose = require('mongoose');
 const User = require('../models/User');
 const Company = require('../models/Company');
 const Inquiry = require('../models/Inquiry');
+const { getPlanDurationDays, computeExpiryDate } = require('../utils/subscriptionHelper');
+const { invalidateCompanyCache } = require('../middleware/authMiddleware');
 
 /* ================= JWT HELPER ================= */
 const generateToken = (payload) => {
@@ -82,11 +84,39 @@ const loginUser = async (req, res) => {
       return res.status(401).json({ message: 'Invalid Credentials (Password Incorrect)' });
     }
 
-    // SaaS active company check
+    // SaaS active & subscription check (keep tenant data preserved when blocked/expired)
     if (user.role !== 'SuperAdmin' && user.companyId) {
       const company = await Company.findById(user.companyId);
-      if (!company || company.status !== 'Active') {
-        return res.status(403).json({ message: 'Company Account Suspended/Inactive' });
+      if (!company || company.status !== 'Active' || company.subscriptionStatus === 'Suspended') {
+        return res.status(403).json({
+          errorType: 'COMPANY_BLOCKED',
+          message: 'Access Blocked: Your company account is suspended or deactivated. Contact SuperAdmin.'
+        });
+      }
+
+      if (company.subscriptionExpiry && new Date() > new Date(company.subscriptionExpiry)) {
+        if (company.subscriptionStatus === 'Active') {
+          await Company.updateOne(
+            { _id: company._id, subscriptionStatus: 'Active' },
+            { $set: { subscriptionStatus: 'Expired' } }
+          );
+          await Inquiry.updateMany(
+            { companyId: company._id, status: 'Active' },
+            { $set: { status: 'Expired' } }
+          );
+          invalidateCompanyCache(company._id);
+        }
+        return res.status(403).json({
+          errorType: 'SUBSCRIPTION_REQUIRED',
+          message: 'Your 15-Day Free Trial / Subscription has expired. Contact SuperAdmin to approve & reactivate your account.'
+        });
+      }
+
+      if (company.subscriptionStatus !== 'Active') {
+        return res.status(403).json({
+          errorType: 'SUBSCRIPTION_REQUIRED',
+          message: 'Subscription inactive or expired. Contact SuperAdmin to approve & reactivate your account.'
+        });
       }
     }
 
@@ -273,6 +303,24 @@ const submitInquiry = async (req, res) => {
       return res.status(400).json({ message: 'Please fill all required fields (Company Name, Contact Person, Email, Mobile).' });
     }
 
+    const rawPassword = String(body.password || '');
+    if (!rawPassword || rawPassword.length < 6) {
+      return res.status(400).json({ message: 'Password is required (minimum 6 characters).' });
+    }
+
+    const requestedPlan = String(body.plan || 'Free Trial').trim().slice(0, 60) || 'Free Trial';
+    const isFreeTrial = requestedPlan.toLowerCase().includes('trial');
+
+    const [existingCompany, existingUser, existingInquiry] = await Promise.all([
+      Company.findOne({ email }).select('_id').lean(),
+      User.findOne({ email }).select('_id').lean(),
+      Inquiry.findOne({ email }).select('_id').lean()
+    ]);
+
+    if (existingCompany || existingUser || existingInquiry) {
+      return res.status(409).json({ message: 'An organization or user with this email already exists.' });
+    }
+
     // radius validation (keep old logic but safe)
     let radius = body.radius !== undefined ? Number(body.radius) : 3000;
     if (!Number.isFinite(radius)) radius = 3000;
@@ -303,7 +351,93 @@ const submitInquiry = async (req, res) => {
       }
     }
 
-    // Build payload strictly (do NOT spread req.body)
+    // Free Trial activates immediately without SuperAdmin approval; paid plans await offline payment review
+    if (isFreeTrial) {
+      const { start, expiry, days } = computeExpiryDate(getPlanDurationDays('Free Trial'));
+
+      const companyDoc = await Company.create({
+        name: companyName,
+        email,
+        location: {
+          address: address || 'N/A',
+          lat,
+          lng,
+          radius
+        },
+        officeTiming: officeTiming && typeof officeTiming === 'object' ? officeTiming : undefined,
+        status: 'Active',
+        subscriptionPlan: 'Free Trial',
+        subscriptionStatus: 'Active',
+        subscriptionStart: start,
+        subscriptionExpiry: expiry,
+        paymentStatus: 'None'
+      });
+
+      const ownerUser = new User({
+        name: contactPerson,
+        email,
+        mobile,
+        password: rawPassword,
+        role: 'CompanyAdmin',
+        designation: 'Owner',
+        status: 'Active',
+        isApproved: true,
+        approvedAt: new Date(),
+        companyId: companyDoc._id
+      });
+      await ownerUser.save();
+
+      const inquiry = await Inquiry.create({
+        companyName,
+        contactPerson,
+        email,
+        mobile,
+        address,
+        city: String(body.city || '').trim(),
+        state: String(body.state || '').trim(),
+        industryType: String(body.industryType || '').trim(),
+        employeeCount: String(body.employeeCount || '').trim(),
+        website: String(body.website || '').trim(),
+        gstin: String(body.gstin || '').trim(),
+        lat,
+        lng,
+        radius,
+        officeTiming: officeTiming && typeof officeTiming === 'object' ? officeTiming : undefined,
+        plan: 'Free Trial',
+        message: String(body.message || '').trim(),
+        companyId: companyDoc._id,
+        status: 'Active'
+      });
+
+      // Notify company admin & SuperAdmin (non-blocking)
+      try {
+        const sendEmail = require('../utils/sendEmail');
+        const loginUrl = `${process.env.FRONTEND_URL || 'http://localhost:3000'}/company-login`;
+        await sendEmail({
+          email,
+          subject: 'Your 15-Day Free Trial is Active - SmartHRMS',
+          message: `Dear ${contactPerson},\n\nYour SmartHRMS 15-Day Free Trial workspace for ${companyName} is now active!\n\nLogin URL: ${loginUrl}\nEmail: ${email}\nPassword: (Use the password you created during registration)\nValid for: ${days} days (until ${expiry.toDateString()})\n\nRegards,\nSmartHRMS Team`
+        }).catch(() => {});
+
+        if (process.env.SUPER_ADMIN_EMAIL) {
+          await sendEmail({
+            email: process.env.SUPER_ADMIN_EMAIL,
+            subject: `New 15-Day Free Trial Activated - ${companyName}`,
+            message: `${companyName} (${email}) activated a 15-Day Free Trial automatically until ${expiry.toDateString()}.`
+          }).catch(() => {});
+        }
+      } catch {}
+
+      return res.status(201).json({
+        autoActivated: true,
+        message: '15-Day Free Trial activated! Log in now with your email and password.',
+        companyId: companyDoc._id,
+        inquiryId: inquiry._id,
+        subscriptionExpiry: expiry
+      });
+    }
+
+    // Paid Plans: queue for SuperAdmin offline confirmation using partner-submitted password
     const payload = {
       companyName,
       contactPerson,
@@ -320,8 +454,10 @@ const submitInquiry = async (req, res) => {
       lng,
       radius,
       officeTiming: officeTiming && typeof officeTiming === 'object' ? officeTiming : undefined,
+      plan: requestedPlan,
+      message: String(body.message || '').trim(),
       status: 'Pending',
-      password: body.password ? await bcrypt.hash(body.password, 10) : undefined // Hash password only if provided
+      password: await bcrypt.hash(rawPassword, 10)
     };
 
     const inquiry = await Inquiry.create(payload);
@@ -338,19 +474,18 @@ const submitInquiry = async (req, res) => {
         `City: ${payload.city || 'N/A'}\n` +
         `Industry: ${payload.industryType || 'N/A'}\n` +
         `Employees: ${payload.employeeCount || 'N/A'}\n` +
-        `Plan Requested: ${body.plan || 'Free Trial'}\n` +
+        `Plan Requested: ${requestedPlan}\n` +
         `Message: ${body.message || 'None'}\n\n` +
-        `Please login to Super Admin dashboard to review and approve:\n${process.env.FRONTEND_URL || 'http://localhost:3001'}/superadmin/dashboard`;
+        `Please login to Super Admin dashboard to review and approve:\n${process.env.FRONTEND_URL || 'http://localhost:3000'}/superadmin/dashboard`;
 
       const emailTargets = new Set([
-        process.env.SUPER_ADMIN_EMAIL,
-        'reportsinsider@gmail.com'
+        process.env.SUPER_ADMIN_EMAIL
       ].filter(Boolean));
 
       for (const target of emailTargets) {
         await sendEmail({
           email: target,
-          subject: `🏢 New Partner Inquiry - ${companyName}`,
+          subject: `New Partner Inquiry - ${companyName} (${requestedPlan})`,
           message: emailBody
         }).catch(e => console.error('Email send failed to', target, e));
       }
@@ -358,7 +493,11 @@ const submitInquiry = async (req, res) => {
       console.error('Email notification error (non-fatal):', emailErr);
     }
 
-    return res.status(201).json({ message: 'Your request is under review. Our team will verify your details and approve your access soon.', inquiryId: inquiry._id });
+    return res.status(201).json({
+      autoActivated: false,
+      message: 'Your request is under review. Once SuperAdmin confirms offline payment, you can log in with the email and password you set.',
+      inquiryId: inquiry._id
+    });
   } catch (err) {
     console.error('submitInquiry error:', err);
 

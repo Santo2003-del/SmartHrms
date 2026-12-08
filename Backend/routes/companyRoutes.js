@@ -26,6 +26,7 @@ router.use(requireSubscription);
 router.get('/hrs', companyOwnerOnly, controller.getCompanyHRs);
 router.post('/register-hr', companyOwnerOnly, controller.registerHR);
 router.post('/request-limit', companyOwnerOnly, controller.requestHrLimit);
+router.put('/change-password', companyOwnerOnly, controller.changeOwnPassword);
 router.post('/expenses', companyOwnerOnly, controller.addExpense); // ✅ Add custom expense
 router.put(
   '/update',

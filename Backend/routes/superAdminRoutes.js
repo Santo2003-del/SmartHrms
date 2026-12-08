@@ -34,6 +34,7 @@ router.delete('/inquiry/:id', async (req, res) => {
 router.put('/company-limit/:companyId', controller.manageHrLimit);
 router.delete('/company/:companyId', controller.deleteCompany);
 router.put('/company/:companyId', controller.updateCompanyDetails);
+router.put('/company/:companyId/status', controller.updateCompanyStatus);
 router.put('/company/:companyId/subscription', controller.updateCompanySubscription);
 
 module.exports = router;

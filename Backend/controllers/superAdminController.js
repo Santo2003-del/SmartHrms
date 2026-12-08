@@ -7,6 +7,13 @@ const Attendance = require('../models/Attendance');
 const Leave = require('../models/Leave');
 const Holiday = require('../models/Holiday');
 const Task = require('../models/Task');
+const Expense = require('../models/Expense');
+const Job = require('../models/Job');
+const RecruitmentJob = require('../models/RecruitmentJob');
+const Application = require('../models/Application');
+const Interview = require('../models/Interview');
+const OnboardingTemplate = require('../models/OnboardingTemplate');
+const OnboardingAssignment = require('../models/OnboardingAssignment');
 const sendEmail = require('../utils/sendEmail');
 const { generateSecurePassword, cleanScalar } = require('../utils/securityHelpers');
 const { getPlanDurationDays, computeExpiryDate } = require('../utils/subscriptionHelper');
@@ -41,17 +48,46 @@ const getDashboardData = async (req, res) => {
   try {
     if (!isSuperAdmin(req)) return res.status(403).json({ message: "SuperAdmin only" });
 
-    // ✅ Default: hide inactive companies (soft-deleted)
-    // Optional: /dashboard-data?includeInactive=true => show all
-    const includeInactive = String(req.query.includeInactive || '').toLowerCase() === 'true';
-    const companyFilter = includeInactive ? {} : { status: { $ne: 'Inactive' } };
+    // Sync overdue active companies immediately so status matches real time
+    const now = new Date();
+    const overdueCompanies = await Company.find({
+      subscriptionStatus: 'Active',
+      subscriptionExpiry: { $lt: now }
+    })
+      .select('_id')
+      .lean();
 
-    const [inquiries, companies] = await Promise.all([
+    if (overdueCompanies.length > 0) {
+      const overdueIds = overdueCompanies.map((c) => c._id);
+      await Promise.all([
+        Company.updateMany({ _id: { $in: overdueIds }, subscriptionStatus: 'Active' }, { $set: { subscriptionStatus: 'Expired' } }),
+        Inquiry.updateMany({ companyId: { $in: overdueIds }, status: 'Active' }, { $set: { status: 'Expired' } })
+      ]);
+      for (const id of overdueIds) invalidateCompanyCache(id);
+    }
+
+    const [inquiries, companies, owners] = await Promise.all([
       Inquiry.find().select('-password').sort({ createdAt: -1 }).lean(),
-      Company.find(companyFilter).sort({ createdAt: -1 }).lean()
+      Company.find().sort({ createdAt: -1 }).lean(),
+      User.find({ role: 'CompanyAdmin', isDeleted: { $ne: true } })
+        .select('companyId name email mobile status lastLoginAt')
+        .lean()
     ]);
 
-    res.status(200).json({ inquiries, companies });
+    const ownerByCompany = new Map(owners.map((o) => [String(o.companyId), o]));
+    const enrichedCompanies = companies.map((comp) => {
+      const owner = ownerByCompany.get(String(comp._id));
+      return {
+        ...comp,
+        ownerName: owner?.name || comp.name,
+        ownerEmail: owner?.email || comp.email,
+        ownerMobile: owner?.mobile || '',
+        ownerStatus: owner?.status || comp.status,
+        lastLoginAt: owner?.lastLoginAt || null
+      };
+    });
+
+    res.status(200).json({ inquiries, companies: enrichedCompanies });
   } catch (error) {
     console.error("getDashboardData error:", error);
     res.status(500).json({ message: "Server Error" });
@@ -170,16 +206,10 @@ const approveInquiry = async (req, res) => {
       });
     }
 
-    // ✅ Validate location
-    const lat = toNum(inquiry.lat, null);
-    const lng = toNum(inquiry.lng, null);
+    // Default office location safely to 0,0 when inquiry omits GPS coordinates
+    const lat = toNum(inquiry.lat, 0);
+    const lng = toNum(inquiry.lng, 0);
     const address = clampStr(inquiry.address, 300);
-
-    if (lat === null || lng === null) {
-      return res.status(400).json({
-        message: "Office location (lat/lng) missing. Please update inquiry location before approving.",
-      });
-    }
 
     const radius = Number.isFinite(Number(inquiry.radius)) ? Number(inquiry.radius) : 3000;
     const officeTiming = inquiry.officeTiming ? inquiry.officeTiming : undefined;
@@ -526,21 +556,91 @@ const deleteCompany = async (req, res) => {
       return res.json({ message: "Company Archived (Soft Delete) ✅", companyId, status: "Inactive" });
     }
 
-    // ❌ Hard delete: removes everything
+    // Hard delete: permanently removes company, tenant data, users, and associated inquiry
     await Promise.all([
       User.deleteMany({ companyId }),
       Attendance.deleteMany({ companyId }),
       Leave.deleteMany({ companyId }),
       Holiday.deleteMany({ companyId }),
       Task.deleteMany({ companyId }),
-      Company.findByIdAndDelete(companyId),
-      Inquiry.updateMany({ companyId }, { $set: { status: 'Rejected' } })
+      Expense.deleteMany({ companyId }),
+      Job.deleteMany({ companyId }),
+      RecruitmentJob.deleteMany({ companyId }),
+      Application.deleteMany({ companyId }),
+      Interview.deleteMany({ companyId }),
+      OnboardingTemplate.deleteMany({ companyId }),
+      OnboardingAssignment.deleteMany({ companyId }),
+      Inquiry.deleteMany({ $or: [{ companyId }, { email: company.email }] }),
+      Company.findByIdAndDelete(companyId)
     ]);
+    invalidateCompanyCache(companyId);
 
-    res.json({ message: "Company Deleted (Hard) ✅", companyId, status: "Deleted" });
+    res.json({ message: "Company & All Data Permanently Deleted ✅", companyId, status: "Deleted" });
   } catch (error) {
     console.error("deleteCompany error:", error);
     res.status(500).json({ message: "Delete Failed" });
+  }
+};
+
+/* ================= 7.5) BLOCK / ACTIVATE / DEACTIVATE COMPANY (KEEP DATA) ================= */
+const updateCompanyStatus = async (req, res) => {
+  try {
+    if (!isSuperAdmin(req)) return res.status(403).json({ message: "SuperAdmin only" });
+
+    const { companyId } = req.params;
+    const { status } = req.body || {};
+    const allowed = ['Active', 'Suspended', 'Inactive'];
+    if (!allowed.includes(status)) {
+      return res.status(400).json({ message: "Invalid status. Use Active, Suspended, or Inactive." });
+    }
+
+    const company = await Company.findById(companyId);
+    if (!company) return res.status(404).json({ message: "Company not found" });
+
+    company.status = status;
+
+    if (status === 'Suspended' || status === 'Inactive') {
+      company.subscriptionStatus = 'Suspended';
+      await company.save();
+      await Promise.all([
+        Inquiry.updateMany({ companyId: company._id, status: { $ne: 'Rejected' } }, { $set: { status: 'Suspended' } }),
+        ...(status === 'Inactive' ? [User.updateMany({ companyId: company._id }, { $set: { status: 'Inactive' } })] : [])
+      ]);
+      invalidateCompanyCache(company._id);
+      return res.json({ message: `Company ${status === 'Suspended' ? 'Blocked' : 'Deactivated'} (all data preserved) ✅`, company });
+    }
+
+    // Re-activating company while keeping existing tenant data intact
+    const now = new Date();
+    const hasValidExpiry = company.subscriptionExpiry && new Date(company.subscriptionExpiry) > now;
+    if (hasValidExpiry) {
+      company.subscriptionStatus = 'Active';
+    } else if (company.subscriptionStatus === 'Suspended') {
+      company.subscriptionStatus = 'Expired';
+    }
+
+    await company.save();
+    await Promise.all([
+      User.updateMany(
+        { companyId: company._id, isDeleted: { $ne: true } },
+        { $set: { status: 'Active' } }
+      ),
+      Inquiry.updateMany(
+        { companyId: company._id, status: 'Suspended' },
+        { $set: { status: hasValidExpiry ? 'Active' : 'Expired' } }
+      )
+    ]);
+    invalidateCompanyCache(company._id);
+
+    return res.json({
+      message: hasValidExpiry
+        ? "Company Activated (same data & dashboard restored) ✅"
+        : "Company status set to Active, but subscription expiry has passed — click Plan to grant new validity days.",
+      company
+    });
+  } catch (error) {
+    console.error("updateCompanyStatus error:", error);
+    return res.status(500).json({ message: "Failed to update company status" });
   }
 };
 
@@ -650,17 +750,19 @@ const provisionCompany = async (req, res) => {
     const chosenPlan = clampStr(plan || inq.plan || "Free Trial", 60);
     const { start, expiry } = computeExpiryDate(getPlanDurationDays(chosenPlan, durationDays));
 
-    const generatedPassword = generateSecurePassword(14);
+    const hasPreSubmittedPassword = Boolean(inq.password);
+    const generatedPassword = hasPreSubmittedPassword ? null : generateSecurePassword(14);
 
     const companyPayload = {
       name: clampStr(inq.companyName, 120),
       email,
       location: {
         address: inq.address || "N/A",
-        lat: 0,
-        lng: 0,
-        radius: 3000,
+        lat: toNum(inq.lat, 0),
+        lng: toNum(inq.lng, 0),
+        radius: Number.isFinite(Number(inq.radius)) ? Number(inq.radius) : 3000,
       },
+      officeTiming: inq.officeTiming ? inq.officeTiming : undefined,
       status: "Active",
       subscriptionPlan: chosenPlan,
       subscriptionStatus: "Active",
@@ -675,7 +777,7 @@ const provisionCompany = async (req, res) => {
       name: clampStr(inq.contactPerson || inq.companyName, 120),
       email,
       mobile: String(inq.mobile || "0000000000").trim(),
-      password: generatedPassword, 
+      password: hasPreSubmittedPassword ? String(inq.password) : generatedPassword,
       role: "CompanyAdmin",
       designation: "Owner",
       status: "Active",
@@ -685,15 +787,20 @@ const provisionCompany = async (req, res) => {
     };
 
     const owner = new User(ownerPayload);
+    owner._isPasswordAlreadyHashed = hasPreSubmittedPassword;
     await owner.save();
 
     inq.status = "Active";
     inq.companyId = companyDoc._id;
     inq.password = undefined;
     await inq.save();
-    
+
     // Send email with credentials
     try {
+      const passwordLine = generatedPassword
+        ? `Password: ${generatedPassword}\n\nPlease change your password after logging in.`
+        : `Password: (Use the password you entered when submitting Partner With Us)`;
+
       const msg = `
 Dear ${ownerPayload.name},
 
@@ -703,9 +810,7 @@ Valid until: ${expiry.toDateString()}
 
 Login URL: ${process.env.FRONTEND_URL || 'http://localhost:3000'}/company-login
 Email: ${email}
-Password: ${generatedPassword}
-
-Please change your password after logging in.
+${passwordLine}
 
 Regards,
 GMV Smart HRMS Team
@@ -715,7 +820,7 @@ GMV Smart HRMS Team
       console.error("Failed to send provision email", e);
     }
 
-    res.status(201).json({ message: "Company Provisioned Successfully", companyId: companyDoc._id });
+    res.status(201).json({ message: "Company Provisioned Successfully ✅", companyId: companyDoc._id });
   } catch (err) {
     console.error("provisionCompany error:", err);
     res.status(500).json({ message: "Provisioning Failed" });
@@ -797,6 +902,7 @@ module.exports = {
   createCompanyDirectly,
   manageHrLimit,
   updateCompanyDetails,
+  updateCompanyStatus,
   deleteCompany,
   getInquiries,
   inquiryAction,

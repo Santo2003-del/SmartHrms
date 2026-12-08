@@ -1,6 +1,7 @@
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const Company = require('../models/Company');
+const Inquiry = require('../models/Inquiry');
 
 /**
  * Tiny in-memory cache for Company (reduce DB hits)
@@ -104,8 +105,11 @@ const protect = async (req, res, next) => {
         if (company) cacheSetCompany(user.companyId, company);
       }
 
-      if (!company || company.status !== 'Active') {
-        return res.status(403).json({ message: 'Access Denied: Company inactive or suspended' });
+      if (!company || company.status !== 'Active' || company.subscriptionStatus === 'Suspended') {
+        return res.status(403).json({
+          errorType: 'COMPANY_BLOCKED',
+          message: 'Access Denied: Company inactive or suspended by SuperAdmin'
+        });
       }
     }
 
@@ -191,17 +195,21 @@ const requireSubscription = (req, res, next) => {
   }
 
   if (subscriptionExpiry && new Date() > new Date(subscriptionExpiry)) {
-    // Auto-flip DB status to Expired asynchronously when deadline has passed
+    // Flip DB status to Expired so SuperAdmin approval is required to re-open
     if (req.company._id && req.company.subscriptionStatus === 'Active') {
       Company.updateOne(
         { _id: req.company._id, subscriptionStatus: 'Active' },
         { $set: { subscriptionStatus: 'Expired' } }
       ).catch(() => {});
+      Inquiry.updateMany(
+        { companyId: req.company._id, status: 'Active' },
+        { $set: { status: 'Expired' } }
+      ).catch(() => {});
       invalidateCompanyCache(req.company._id);
     }
     return res.status(403).json({
       errorType: 'SUBSCRIPTION_REQUIRED',
-      message: 'Subscription expired. Please submit offline renewal and await SuperAdmin activation.'
+      message: 'Your 15-Day Free Trial / Subscription has expired. Contact SuperAdmin for offline approval & reactivation.'
     });
   }
 

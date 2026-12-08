@@ -1,5 +1,7 @@
 // Backend/controllers/companyController.js
 const mongoose = require('mongoose');
+const bcrypt = require('bcryptjs');
+const jwt = require('jsonwebtoken');
 const Company = require('../models/Company');
 const User = require('../models/User');
 const Expense = require('../models/Expense');
@@ -569,6 +571,52 @@ const requestRenewal = async (req, res) => {
   }
 };
 
+const changeOwnPassword = async (req, res) => {
+  try {
+    const { currentPassword, newPassword } = req.body || {};
+    const cur = String(currentPassword || '');
+    const nextPwd = String(newPassword || '');
+
+    if (!cur || !nextPwd) {
+      return res.status(400).json({ message: 'Current password and new password are required.' });
+    }
+    if (nextPwd.length < 6) {
+      return res.status(400).json({ message: 'New password must be at least 6 characters long.' });
+    }
+    if (cur === nextPwd) {
+      return res.status(400).json({ message: 'New password must be different from your current password.' });
+    }
+
+    const user = await User.findById(req.user._id);
+    if (!user || user.isDeleted) {
+      return res.status(404).json({ message: 'User account not found.' });
+    }
+
+    const isMatch = await bcrypt.compare(cur, user.password);
+    if (!isMatch) {
+      return res.status(401).json({ message: 'Current password is incorrect.' });
+    }
+
+    user.password = nextPwd;
+    user.passwordChangedAt = new Date();
+    await user.save();
+
+    const freshToken = jwt.sign(
+      { id: user._id, role: user.role, companyId: user.companyId || null },
+      process.env.JWT_SECRET,
+      { expiresIn: process.env.JWT_EXPIRES || '7d' }
+    );
+
+    return res.json({
+      message: 'Password updated successfully ✅',
+      token: freshToken
+    });
+  } catch (err) {
+    console.error('changeOwnPassword error:', err);
+    return res.status(500).json({ message: 'Failed to update password' });
+  }
+};
+
 module.exports = {
   getCompanyProfile,
   updateCompanyProfile,
@@ -579,5 +627,6 @@ module.exports = {
   updateCompanyUser,
   approveEmployee,
   addExpense,
-  requestRenewal
+  requestRenewal,
+  changeOwnPassword
 };

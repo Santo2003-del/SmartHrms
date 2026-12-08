@@ -97,8 +97,9 @@ export const getInquiries = (query = "") => API.get(`/superadmin/inquiries${quer
 export const deleteInquiry = (id) => API.delete(`/superadmin/inquiry/${id}`);
 export const approveInquiry = (id) => API.post(`/superadmin/approve-inquiry`, { inquiryId: id });
 
-// Subscription
+// Subscription & Account Security
 export const requestRenewal = (data) => API.post("/company/renewal-request", data);
+export const changeCompanyPassword = (data) => API.put("/company/change-password", data);
 
 // Support Hub
 export const raiseSupportTicket = (data) => API.post("/support/ticket", data);
