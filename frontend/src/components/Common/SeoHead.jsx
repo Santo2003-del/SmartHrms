@@ -1,7 +1,8 @@
+
 import { useEffect } from "react";
 
 const SITE_URL = "https://smarthrms.cloud";
-const OG_IMAGE_URL = `${SITE_URL}/og/smarthrms-og.jpg`;
+const OG_IMAGE_URL = `${SITE_URL}/og/smarthrms-og.jpg?v=3`;
 
 const upsertMeta = (attrName, attrValue, content) => {
   if (!content) return;
