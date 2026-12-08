@@ -1,7 +1,7 @@
 import { useEffect } from "react";
-import ASSET_MANIFEST from "../../config/assetManifest";
 
 const SITE_URL = "https://smarthrms.cloud";
+const OG_IMAGE_URL = `${SITE_URL}/og/smarthrms-og.jpg`;
 
 const upsertMeta = (attrName, attrValue, content) => {
   if (!content) return;
@@ -15,13 +15,14 @@ const upsertMeta = (attrName, attrValue, content) => {
 };
 
 /**
- * Sets per-route document title, meta description, canonical link, OG/Twitter tags, and JSON-LD schema.
+ * Sets per-route document title, meta description, canonical link, OG/Twitter tags, and JSON-LD schema
+ * while preserving the unified SmartHrms OG social preview banner across every route.
  */
 const SeoHead = ({ title, description, path = "/", jsonLd = null, noIndex = false }) => {
   useEffect(() => {
     const fullTitle = title
       ? `${title} | SmartHrms`
-      : "SmartHrms — People Operations & Enterprise HRMS Software";
+      : "SmartHrms | HR & People Operations Platform";
     const canonical = `${SITE_URL}${path.startsWith("/") ? path : `/${path}`}`;
 
     document.title = fullTitle;
@@ -31,11 +32,19 @@ const SeoHead = ({ title, description, path = "/", jsonLd = null, noIndex = fals
       upsertMeta("name", "twitter:description", description);
     }
 
+    upsertMeta("property", "og:type", "website");
+    upsertMeta("property", "og:site_name", "SmartHrms");
     upsertMeta("property", "og:title", fullTitle);
     upsertMeta("property", "og:url", canonical);
-    upsertMeta("property", "og:image", `${SITE_URL}${ASSET_MANIFEST.homeHero.src}`);
+    upsertMeta("property", "og:image", OG_IMAGE_URL);
+    upsertMeta("property", "og:image:secure_url", OG_IMAGE_URL);
+    upsertMeta("property", "og:image:width", "1200");
+    upsertMeta("property", "og:image:height", "630");
+    upsertMeta("property", "og:image:alt", "SmartHrms HR and People Operations Platform");
+    upsertMeta("name", "twitter:card", "summary_large_image");
     upsertMeta("name", "twitter:title", fullTitle);
-    upsertMeta("name", "twitter:image", `${SITE_URL}${ASSET_MANIFEST.homeHero.src}`);
+    upsertMeta("name", "twitter:image", OG_IMAGE_URL);
+    upsertMeta("name", "twitter:image:alt", "SmartHrms HR and People Operations Platform");
     upsertMeta("name", "robots", noIndex ? "noindex, nofollow" : "index, follow");
 
     let link = document.querySelector('link[rel="canonical"]');
