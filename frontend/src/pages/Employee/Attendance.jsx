@@ -595,7 +595,7 @@ const Attendance = () => {
           padding: 22px;
           max-width: 1280px;
           margin: 0 auto;
-          font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial;
+          font-family: var(--sh-font, 'Manrope', sans-serif);
           color: var(--text);
           background: var(--bg);
           min-height: 100vh;

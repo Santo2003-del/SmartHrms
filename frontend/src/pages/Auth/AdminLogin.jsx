@@ -156,7 +156,7 @@ const AdminLogin = () => {
       <style>{`
         .hr-login-page {
           min-height: 88vh; display:flex; align-items:center; justify-content:center;
-          background: #FFF9F5; position: relative; font-family: var(--sh-font, 'DM Sans', sans-serif); padding: 24px;
+          background: #FFF9F5; position: relative; font-family: var(--sh-font, 'Manrope', sans-serif); padding: 24px;
         }
         .bg-circle { display: none; }
         .hr-card {

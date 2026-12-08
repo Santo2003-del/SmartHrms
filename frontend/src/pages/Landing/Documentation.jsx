@@ -12,6 +12,7 @@ import {
   LuUsers
 } from "react-icons/lu";
 import SeoHead from "../../components/Common/SeoHead";
+import Soft3DIcon from "../../components/Common/Soft3DIcon";
 import { DocsVisual } from "../../components/Landing/VisualShowcase";
 
 const DOC_GUIDES = [
@@ -231,9 +232,7 @@ const Documentation = () => {
             )}
 
             <div className="sh-doc-cards" style={{ marginTop: 28 }}>
-              {DOC_GUIDES.map((g) => {
-                const Icon = g.icon;
-                return (
+              {DOC_GUIDES.map((g) => (
                   <button
                     key={g.id}
                     type="button"
@@ -241,12 +240,11 @@ const Documentation = () => {
                     className="sh-card-interactive"
                     style={{ padding: 18, textAlign: "left", cursor: "pointer", fontFamily: "inherit" }}
                   >
-                    <Icon size={18} color="#F4510B" />
-                    <div style={{ fontWeight: 700, color: "#172033", marginTop: 8, fontSize: "0.95rem" }}>{g.title}</div>
+                    <Soft3DIcon icon={g.icon} size={18} boxSize={42} />
+                    <div style={{ fontWeight: 700, color: "#172033", marginTop: 10, fontSize: "0.95rem" }}>{g.title}</div>
                     <div style={{ fontSize: "0.84rem", color: "#64748B", marginTop: 4 }}>{g.summary}</div>
                   </button>
-                );
-              })}
+                ))}
             </div>
 
             <div style={{ marginTop: 28, display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12 }}>

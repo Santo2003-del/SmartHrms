@@ -1,7 +1,9 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { LuArrowRight, LuEye, LuLayers, LuLock, LuRocket, LuShieldCheck, LuUsers } from "react-icons/lu";
+import { LuArrowRight, LuEye, LuLayers, LuLock, LuMail, LuMapPin, LuMessageCircle, LuPhone, LuRocket, LuShieldCheck, LuUsers } from "react-icons/lu";
 import SeoHead from "../../components/Common/SeoHead";
+import Reveal from "../../components/Common/MotionReveal";
+import Soft3DIcon from "../../components/Common/Soft3DIcon";
 import { AboutVisual } from "../../components/Landing/VisualShowcase";
 
 const About = () => {
@@ -55,18 +57,15 @@ const About = () => {
                 title: "Product Philosophy",
                 desc: "Strict company-level data separation, intuitive self-service portals, and practical automation grounded in real operational rules."
               }
-            ].map((card) => {
-              const Icon = card.icon;
-              return (
-                <div key={card.title} className="sh-card" style={{ padding: 28 }}>
-                  <span style={{ width: 44, height: 44, borderRadius: 11, background: "#FFF1E8", display: "grid", placeItems: "center" }}>
-                    <Icon size={20} color="#F4510B" />
-                  </span>
+            ].map((card, idx) => (
+              <Reveal key={card.title} delay={idx * 60}>
+                <div className="sh-card" style={{ padding: 28, height: "100%" }}>
+                  <Soft3DIcon icon={card.icon} size={21} boxSize={50} />
                   <h2 className="sh-h3" style={{ marginTop: 16 }}>{card.title}</h2>
                   <p style={{ margin: "8px 0 0", color: "#64748B", fontSize: "0.94rem" }}>{card.desc}</p>
                 </div>
-              );
-            })}
+              </Reveal>
+            ))}
           </div>
 
           <div style={{ marginTop: 64 }}>
@@ -90,6 +89,52 @@ const About = () => {
               })}
             </div>
           </div>
+
+          <div className="sh-card" style={{ marginTop: 48, padding: 28, background: "#FFF9F5" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 24, flexWrap: "wrap" }}>
+              <div style={{ maxWidth: 460 }}>
+                <span className="sh-eyebrow">Office &amp; Direct Contact</span>
+                <h2 className="sh-h3" style={{ marginTop: 12, fontSize: "1.35rem" }}>Reach Our Team In Pune</h2>
+                <p style={{ margin: "8px 0 0", color: "#64748B", fontSize: "0.93rem" }}>
+                  Connect directly for implementation walkthroughs, subscription onboarding, or enterprise inquiries.
+                </p>
+              </div>
+              <div className="sh-about-contact-grid">
+                <div style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
+                  <LuMail size={18} color="#F4510B" style={{ marginTop: 3, flexShrink: 0 }} />
+                  <div>
+                    <div style={{ fontSize: 12, fontWeight: 700, color: "#64748B" }}>Email</div>
+                    <a href="mailto:aexozoneservices@gmail.com" style={{ fontWeight: 700, color: "#172033", textDecoration: "none" }}>
+                      aexozoneservices@gmail.com
+                    </a>
+                  </div>
+                </div>
+                <div style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
+                  <LuPhone size={18} color="#F4510B" style={{ marginTop: 3, flexShrink: 0 }} />
+                  <div>
+                    <div style={{ fontSize: 12, fontWeight: 700, color: "#64748B" }}>Phone</div>
+                    <div style={{ fontWeight: 700, color: "#172033" }}>+91 8999427831 / +91 7030727201</div>
+                  </div>
+                </div>
+                <div style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
+                  <LuMapPin size={18} color="#F4510B" style={{ marginTop: 3, flexShrink: 0 }} />
+                  <div>
+                    <div style={{ fontSize: 12, fontWeight: 700, color: "#64748B" }}>Location</div>
+                    <div style={{ fontWeight: 700, color: "#172033" }}>Kiwalegaon, Pune, India</div>
+                  </div>
+                </div>
+                <div style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
+                  <LuMessageCircle size={18} color="#059669" style={{ marginTop: 3, flexShrink: 0 }} />
+                  <div>
+                    <div style={{ fontSize: 12, fontWeight: 700, color: "#64748B" }}>Instant Support</div>
+                    <a href="https://wa.me/918999427831" target="_blank" rel="noopener noreferrer" style={{ fontWeight: 700, color: "#059669", textDecoration: "none" }}>
+                      WhatsApp Chat
+                    </a>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -106,10 +151,18 @@ const About = () => {
           grid-template-columns: repeat(3, minmax(0, 1fr));
           gap: 22px;
         }
+        .sh-about-contact-grid {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 18px 28px;
+          flex: 1;
+          min-width: 280px;
+        }
         @media (max-width: 900px) {
           .sh-about-split,
           .sh-about-grid,
-          .sh-about-values {
+          .sh-about-values,
+          .sh-about-contact-grid {
             grid-template-columns: 1fr;
           }
         }

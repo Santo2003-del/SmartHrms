@@ -3,6 +3,7 @@ import { useParams, useSearchParams } from "react-router-dom";
 import API from "../../services/api";
 import ApplicationModal from "../../components/Modals/ApplicationModal";
 import SeoHead from "../../components/Common/SeoHead";
+import Soft3DIcon from "../../components/Common/Soft3DIcon";
 import { CareersVisual } from "../../components/Landing/VisualShowcase";
 import "./Careers.css";
 import {
@@ -399,18 +400,13 @@ const Careers = () => {
               { icon: LuHeart, title: "People-First Culture", desc: "Supportive policies built around fairness and clarity." },
               { icon: LuUsers, title: "Collaborative Teams", desc: "Work closely with engineering, HR, and product teams." },
               { icon: LuLaptop, title: "Flexible Balance", desc: "Structured leave and WFH workflows backed by clear expectations." }
-            ].map((b) => {
-              const Icon = b.icon;
-              return (
+            ].map((b) => (
                 <div key={b.title} className="benefit-card">
-                  <span style={{ width: 40, height: 40, borderRadius: 10, background: "#FFF1E8", display: "grid", placeItems: "center" }}>
-                    <Icon size={18} color="#F4510B" />
-                  </span>
+                  <Soft3DIcon icon={b.icon} size={18} boxSize={44} />
                   <h3>{b.title}</h3>
                   <p>{b.desc}</p>
                 </div>
-              );
-            })}
+            ))}
           </div>
         </div>
       </section>

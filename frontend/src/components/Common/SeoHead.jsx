@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import ASSET_MANIFEST from "../../config/assetManifest";
 
 const SITE_URL = "https://smarthrms.cloud";
 
@@ -32,7 +33,9 @@ const SeoHead = ({ title, description, path = "/", jsonLd = null, noIndex = fals
 
     upsertMeta("property", "og:title", fullTitle);
     upsertMeta("property", "og:url", canonical);
+    upsertMeta("property", "og:image", `${SITE_URL}${ASSET_MANIFEST.homeHero.src}`);
     upsertMeta("name", "twitter:title", fullTitle);
+    upsertMeta("name", "twitter:image", `${SITE_URL}${ASSET_MANIFEST.homeHero.src}`);
     upsertMeta("name", "robots", noIndex ? "noindex, nofollow" : "index, follow");
 
     let link = document.querySelector('link[rel="canonical"]');

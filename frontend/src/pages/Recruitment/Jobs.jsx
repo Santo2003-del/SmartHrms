@@ -190,7 +190,7 @@ const Jobs = () => {
         </div>
       )}
       <style>{`
-        .page-container { padding: 24px; max-width: 1200px; margin: 0 auto; font-family: 'Inter', sans-serif; }
+        .page-container { padding: 24px; max-width: 1200px; margin: 0 auto; font-family: var(--sh-font, 'Manrope', sans-serif); }
         .page-anim { animation: fadeIn 0.4s ease-out; }
         .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 16px; }
         .header h2 { margin: 0; font-size: 24px; color: #1e293b; font-weight: 800; }

@@ -1,14 +1,27 @@
 .career-page-wrapper {
   background: #ffffff;
   color: #172033;
-  font-family: var(--sh-font, 'DM Sans', sans-serif);
+  font-family: var(--sh-font, 'Manrope', sans-serif);
   min-height: 100vh;
 }
 
 .careers-container {
-  max-width: 1240px;
+  width: 100%;
+  max-width: 1580px;
   margin: 0 auto;
-  padding: 0 24px;
+  padding: 0 clamp(16px, 2.2vw, 32px);
+}
+
+@media (max-width: 768px) {
+  .careers-container {
+    padding: 0 16px;
+  }
+}
+
+@media (max-width: 480px) {
+  .careers-container {
+    padding: 0 14px;
+  }
 }
 
 .careers-hero {
@@ -94,13 +107,11 @@
   display: flex;
   flex-direction: column;
   gap: 14px;
-  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+  transition: border-color 0.2s ease;
 }
 
 .job-card-modern:hover {
-  transform: translateY(-2px);
   border-color: rgba(244, 81, 11, 0.35);
-  box-shadow: 0 12px 28px -10px rgba(23, 32, 51, 0.1);
 }
 
 .job-head {

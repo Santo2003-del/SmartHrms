@@ -415,7 +415,7 @@ const LeaveRequest = () => {
           padding: 22px;
           max-width: 1200px;
           margin: 0 auto;
-          font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial;
+          font-family: var(--sh-font, 'Manrope', sans-serif);
           background: var(--bg);
           min-height: 100vh;
           color: var(--text);

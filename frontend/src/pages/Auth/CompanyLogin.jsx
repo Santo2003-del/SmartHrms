@@ -137,7 +137,7 @@ const CompanyLogin = () => {
         .company-login-page {
           min-height: 88vh; display:flex; align-items:center; justify-content:center;
           background: #FFF9F5; padding: 24px;
-          color: #172033; font-family: var(--sh-font, 'DM Sans', sans-serif);
+          color: #172033; font-family: var(--sh-font, 'Manrope', sans-serif);
         }
         .company-card{
           width:100%; max-width:440px; background:#FFFFFF; border-radius:18px;

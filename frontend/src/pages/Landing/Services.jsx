@@ -11,6 +11,8 @@ import {
   LuSettings
 } from "react-icons/lu";
 import SeoHead from "../../components/Common/SeoHead";
+import Reveal from "../../components/Common/MotionReveal";
+import Soft3DIcon from "../../components/Common/Soft3DIcon";
 import { ServicesVisual } from "../../components/Landing/VisualShowcase";
 
 const SERVICES = [
@@ -80,23 +82,46 @@ const Services = () => {
 
       <section className="sh-section">
         <div className="sh-container">
-          <div style={{ textAlign: "center", maxWidth: 640, margin: "0 auto 44px" }}>
-            <h2 className="sh-h2">What Is Included In Delivery</h2>
-          </div>
+          <Reveal>
+            <div style={{ textAlign: "center", maxWidth: 640, margin: "0 auto 44px" }}>
+              <h2 className="sh-h2">What Is Included In Delivery</h2>
+            </div>
+          </Reveal>
           <div className="sh-srv-grid">
-            {SERVICES.map((srv) => {
-              const Icon = srv.icon;
-              return (
-                <div key={srv.title} className="sh-card-interactive" style={{ padding: 26 }}>
-                  <span style={{ width: 44, height: 44, borderRadius: 11, background: "#FFF1E8", display: "grid", placeItems: "center" }}>
-                    <Icon size={20} color="#F4510B" />
-                  </span>
+            {SERVICES.map((srv, idx) => (
+              <Reveal key={srv.title} delay={(idx % 3) * 55}>
+                <div className="sh-card-interactive" style={{ padding: 26, height: "100%" }}>
+                  <Soft3DIcon icon={srv.icon} size={21} boxSize={50} />
                   <h3 className="sh-h3" style={{ marginTop: 14 }}>{srv.title}</h3>
                   <p style={{ margin: "8px 0 0", color: "#64748B", fontSize: "0.93rem" }}>{srv.desc}</p>
                 </div>
-              );
-            })}
+              </Reveal>
+            ))}
           </div>
+
+          {/* Implementation Timeline */}
+          <Reveal>
+            <div style={{ marginTop: 60 }}>
+              <div style={{ textAlign: "center", maxWidth: 620, margin: "0 auto 30px" }}>
+                <span className="sh-eyebrow">Delivery Timeline</span>
+                <h2 className="sh-h2" style={{ marginTop: 12 }}>Structured Go-Live Cadence</h2>
+              </div>
+              <div className="sh-srv-timeline">
+                {[
+                  { day: "Day 1", title: "Tenant & Timing Setup", detail: "Organization provisioning, IANA timezone & work shift setup" },
+                  { day: "Day 2", title: "Biometric & Leave Policy", detail: "Attendance modes, face verification policy & holiday calendar" },
+                  { day: "Day 3", title: "Payroll & Onboarding", detail: "PF/PT/TDS defaults, salary slip header & signatory upload" },
+                  { day: "Day 4+", title: "Team Training & Support", detail: "HR walkthroughs, employee enrollment & ticket-backed care" }
+                ].map((phase) => (
+                  <div key={phase.day} className="sh-card" style={{ padding: 20, background: "#FFF9F5" }}>
+                    <span style={{ fontSize: 12, fontWeight: 800, color: "#F4510B", textTransform: "uppercase" }}>{phase.day}</span>
+                    <h3 className="sh-h3" style={{ marginTop: 6, fontSize: "1.02rem" }}>{phase.title}</h3>
+                    <p style={{ margin: "6px 0 0", color: "#64748B", fontSize: "0.86rem" }}>{phase.detail}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </Reveal>
 
           <div
             className="sh-card"
@@ -139,9 +164,15 @@ const Services = () => {
           grid-template-columns: repeat(3, minmax(0, 1fr));
           gap: 22px;
         }
+        .sh-srv-timeline {
+          display: grid;
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+          gap: 16px;
+        }
         @media (max-width: 960px) {
           .sh-srv-split,
-          .sh-srv-grid {
+          .sh-srv-grid,
+          .sh-srv-timeline {
             grid-template-columns: 1fr;
           }
         }

@@ -2,6 +2,7 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { LuCheck, LuMinus, LuArrowRight } from "react-icons/lu";
 import SeoHead from "../../components/Common/SeoHead";
+import Reveal from "../../components/Common/MotionReveal";
 import { PRICING_PLANS } from "../../config/pricingData";
 
 const COMPARISON_ROWS = [
@@ -44,66 +45,68 @@ const Pricing = () => {
 
         <div className="sh-container" style={{ marginTop: 48 }}>
           <div className="sh-pricing-cards-wrap">
-            {PRICING_PLANS.map((plan) => (
-              <div
-                key={plan.id}
-                className="sh-card"
-                style={{
-                  padding: 28,
-                  display: "flex",
-                  flexDirection: "column",
-                  border: plan.highlighted ? "2px solid #F4510B" : "1px solid #EAE5E0",
-                  position: "relative"
-                }}
-              >
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                  <h2 style={{ margin: 0, fontSize: "1.15rem", fontWeight: 800, color: "#172033" }}>
-                    {plan.name}
-                  </h2>
-                  <span
-                    style={{
-                      fontSize: 11,
-                      fontWeight: 700,
-                      padding: "4px 10px",
-                      borderRadius: 999,
-                      background: plan.highlighted ? "#F4510B" : "#FFF1E8",
-                      color: plan.highlighted ? "#FFFFFF" : "#F4510B"
-                    }}
-                  >
-                    {plan.badge}
-                  </span>
-                </div>
-                <p style={{ margin: "10px 0 18px", fontSize: "0.88rem", color: "#64748B", minHeight: 42 }}>
-                  {plan.tagline}
-                </p>
-                <div style={{ fontSize: "2.25rem", fontWeight: 800, color: "#172033" }}>{plan.price}</div>
-                <div style={{ fontSize: "0.85rem", color: "#64748B", marginTop: 2 }}>{plan.period}</div>
-                {plan.strikePrice && (
-                  <div style={{ marginTop: 8, fontSize: "0.84rem", fontWeight: 700, color: "#059669" }}>
-                    <span style={{ textDecoration: "line-through", color: "#94A3B8", marginRight: 8 }}>
-                      {plan.strikePrice}
-                    </span>
-                    {plan.savingsText}
-                  </div>
-                )}
-
-                <ul style={{ listStyle: "none", padding: 0, margin: "22px 0 26px", display: "grid", gap: 10, flex: 1 }}>
-                  {plan.features.map((f) => (
-                    <li key={f} style={{ display: "flex", alignItems: "flex-start", gap: 8, fontSize: "0.9rem", color: "#334155" }}>
-                      <LuCheck size={16} color="#F4510B" style={{ marginTop: 3, flexShrink: 0 }} />
-                      <span>{f}</span>
-                    </li>
-                  ))}
-                </ul>
-
-                <Link
-                  to={plan.to}
-                  className={plan.highlighted ? "sh-btn-primary" : "sh-btn-secondary"}
-                  style={{ width: "100%" }}
+            {PRICING_PLANS.map((plan, idx) => (
+              <Reveal key={plan.id} delay={idx * 55}>
+                <div
+                  className="sh-card"
+                  style={{
+                    padding: 28,
+                    height: "100%",
+                    display: "flex",
+                    flexDirection: "column",
+                    border: plan.highlighted ? "2px solid #F4510B" : "1px solid #EAE5E0",
+                    position: "relative"
+                  }}
                 >
-                  {plan.ctaLabel} <LuArrowRight size={15} />
-                </Link>
-              </div>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                    <h2 style={{ margin: 0, fontSize: "1.15rem", fontWeight: 800, color: "#172033" }}>
+                      {plan.name}
+                    </h2>
+                    <span
+                      style={{
+                        fontSize: 11,
+                        fontWeight: 700,
+                        padding: "4px 10px",
+                        borderRadius: 999,
+                        background: plan.highlighted ? "#F4510B" : "#FFF1E8",
+                        color: plan.highlighted ? "#FFFFFF" : "#F4510B"
+                      }}
+                    >
+                      {plan.badge}
+                    </span>
+                  </div>
+                  <p style={{ margin: "10px 0 18px", fontSize: "0.88rem", color: "#64748B", minHeight: 42 }}>
+                    {plan.tagline}
+                  </p>
+                  <div style={{ fontSize: "2.25rem", fontWeight: 800, color: "#172033" }}>{plan.price}</div>
+                  <div style={{ fontSize: "0.85rem", color: "#64748B", marginTop: 2 }}>{plan.period}</div>
+                  {plan.strikePrice && (
+                    <div style={{ marginTop: 8, fontSize: "0.84rem", fontWeight: 700, color: "#059669" }}>
+                      <span style={{ textDecoration: "line-through", color: "#94A3B8", marginRight: 8 }}>
+                        {plan.strikePrice}
+                      </span>
+                      {plan.savingsText}
+                    </div>
+                  )}
+
+                  <ul style={{ listStyle: "none", padding: 0, margin: "22px 0 26px", display: "grid", gap: 10, flex: 1 }}>
+                    {plan.features.map((f) => (
+                      <li key={f} style={{ display: "flex", alignItems: "flex-start", gap: 8, fontSize: "0.9rem", color: "#334155" }}>
+                        <LuCheck size={16} color="#F4510B" style={{ marginTop: 3, flexShrink: 0 }} />
+                        <span>{f}</span>
+                      </li>
+                    ))}
+                  </ul>
+
+                  <Link
+                    to={plan.to}
+                    className={plan.highlighted ? "sh-btn-primary" : "sh-btn-secondary"}
+                    style={{ width: "100%" }}
+                  >
+                    {plan.ctaLabel} <LuArrowRight size={15} />
+                  </Link>
+                </div>
+              </Reveal>
             ))}
           </div>
         </div>

@@ -2,8 +2,9 @@ import React, { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "react-toastify";
 import {
-  LuCircleCheck,
+  LuCalendar,
   LuChevronDown,
+  LuCircleCheck,
   LuClock,
   LuFileSpreadsheet,
   LuHeadphones,
@@ -13,12 +14,13 @@ import {
   LuScanFace,
   LuSearch,
   LuSend,
-  LuSettings,
-  LuCalendar
+  LuSettings
 } from "react-icons/lu";
+import ASSET_MANIFEST from "../../config/assetManifest";
 import SeoHead from "../../components/Common/SeoHead";
+import Reveal from "../../components/Common/MotionReveal";
+import Soft3DIcon from "../../components/Common/Soft3DIcon";
 import { raiseSupportTicket } from "../../services/api";
-import { SupportVisual } from "../../components/Landing/VisualShowcase";
 
 const SUPPORT_FAQS = [
   {
@@ -43,6 +45,34 @@ const SUPPORT_FAQS = [
   }
 ];
 
+const CATEGORIES = [
+  {
+    name: "All",
+    icon: LuHeadphones,
+    desc: "Browse every operational guide & FAQ across SmartHrms"
+  },
+  {
+    name: "Attendance",
+    icon: LuScanFace,
+    desc: "Biometric face scan, office timing, breaks & WFH check-ins"
+  },
+  {
+    name: "Payroll",
+    icon: LuFileSpreadsheet,
+    desc: "Monthly payroll runs, PF/PT/TDS & PDF salary slip setup"
+  },
+  {
+    name: "Leaves",
+    icon: LuCalendar,
+    desc: "Leave categories, holiday calendars & approval status"
+  },
+  {
+    name: "Account & Settings",
+    icon: LuSettings,
+    desc: "Tenant seats, 15-day Free Trial & offline plan renewals"
+  }
+];
+
 const SupportHub = () => {
   const [loading, setLoading] = useState(false);
   const [successData, setSuccessData] = useState(null);
@@ -57,14 +87,6 @@ const SupportHub = () => {
     issueType: "Login Issue",
     description: ""
   });
-
-  const categories = [
-    { name: "All", icon: LuHeadphones },
-    { name: "Attendance", icon: LuScanFace },
-    { name: "Payroll", icon: LuFileSpreadsheet },
-    { name: "Leaves", icon: LuCalendar },
-    { name: "Account & Settings", icon: LuSettings }
-  ];
 
   const filteredFaqs = useMemo(() => {
     const q = faqSearch.trim().toLowerCase();
@@ -133,178 +155,256 @@ const SupportHub = () => {
         path="/contact"
       />
 
-      {/* HERO + SEARCH */}
-      <section className="sh-section-alt" style={{ paddingBottom: 56 }}>
-        <div className="sh-container sh-sup-hero">
-          <div>
-            <span className="sh-eyebrow">Support Center</span>
-            <h1 className="sh-h1" style={{ marginTop: 14 }}>
-              We Are Here To <span className="sh-accent">Help</span>
-            </h1>
-            <p className="sh-lead" style={{ margin: "14px 0 24px" }}>
-              Browse help topics or raise a ticket directly with our technical team.
-            </p>
-            <div style={{ position: "relative", maxWidth: 460 }}>
-              <LuSearch size={18} color="#64748B" style={{ position: "absolute", left: 14, top: "50%", transform: "translateY(-50%)" }} />
-              <input
-                type="search"
-                aria-label="Search help topics"
-                placeholder="Search help topics (e.g. payroll, biometric, leave)..."
-                value={faqSearch}
-                onChange={(e) => setFaqSearch(e.target.value)}
-                className="sh-input"
-                style={{ paddingLeft: 42 }}
+      {/* SUPPORT 3D HERO BANNER (Reference 11 Style) */}
+      <section style={{ padding: "36px 0 20px", background: "#FFFFFF" }}>
+        <div className="sh-container">
+          <div className="sh-sup-banner sh-hero-enter">
+            <div style={{ position: "relative", zIndex: 2 }}>
+              <span
+                style={{
+                  display: "inline-block",
+                  background: "rgba(255,255,255,0.22)",
+                  color: "#FFFFFF",
+                  padding: "5px 12px",
+                  borderRadius: 999,
+                  fontSize: 11.5,
+                  fontWeight: 700,
+                  letterSpacing: "0.06em",
+                  textTransform: "uppercase"
+                }}
+              >
+                SmartHrms Help Center
+              </span>
+              <h1
+                style={{
+                  margin: "14px 0 10px",
+                  fontSize: "clamp(1.9rem, 3.6vw, 2.75rem)",
+                  lineHeight: 1.08,
+                  fontWeight: 800,
+                  color: "#FFFFFF",
+                  letterSpacing: "-0.025em"
+                }}
+              >
+                HOW CAN WE HELP YOU TODAY?
+              </h1>
+              <p style={{ margin: "0 0 22px", color: "#FFF1E8", fontSize: "1rem", maxWidth: 460 }}>
+                Search attendance, payroll, and account answers or raise a tracked support request with our team.
+              </p>
+
+              <div style={{ position: "relative", maxWidth: 460 }}>
+                <LuSearch
+                  size={18}
+                  color="#64748B"
+                  style={{ position: "absolute", left: 16, top: "50%", transform: "translateY(-50%)" }}
+                />
+                <input
+                  type="search"
+                  aria-label="Search help topics"
+                  placeholder="Search help topics (e.g. payroll, biometric, leave)..."
+                  value={faqSearch}
+                  onChange={(e) => setFaqSearch(e.target.value)}
+                  style={{
+                    width: "100%",
+                    padding: "13px 16px 13px 44px",
+                    borderRadius: 999,
+                    border: "none",
+                    background: "#FFFFFF",
+                    fontSize: "0.94rem",
+                    color: "#172033",
+                    outline: "none"
+                  }}
+                />
+              </div>
+            </div>
+
+            <div style={{ display: "flex", justifyContent: "center", alignItems: "center" }}>
+              <img
+                src={ASSET_MANIFEST.supportHelper.src}
+                alt={ASSET_MANIFEST.supportHelper.alt}
+                width={ASSET_MANIFEST.supportHelper.width}
+                height={ASSET_MANIFEST.supportHelper.height}
+                style={{ width: "100%", maxWidth: 400, height: "auto", display: "block" }}
               />
             </div>
-            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 16 }}>
-              {categories.map((cat) => {
-                const Icon = cat.icon;
-                const active = activeCategory === cat.name;
-                return (
-                  <button
-                    key={cat.name}
-                    type="button"
-                    onClick={() => setActiveCategory(cat.name)}
-                    style={{
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: 6,
-                      padding: "7px 12px",
-                      borderRadius: 999,
-                      border: `1px solid ${active ? "#F4510B" : "#EAE5E0"}`,
-                      background: active ? "#FFF1E8" : "#FFFFFF",
-                      color: active ? "#F4510B" : "#475569",
-                      fontSize: 12.5,
-                      fontWeight: 700,
-                      cursor: "pointer",
-                      fontFamily: "inherit"
-                    }}
-                  >
-                    <Icon size={14} /> {cat.name}
-                  </button>
-                );
-              })}
-            </div>
           </div>
-          <SupportVisual />
+        </div>
+      </section>
+
+      {/* SELECT CATEGORY CARDS WITH SOFT 3D ICON BADGES */}
+      <section style={{ padding: "36px 0 24px" }}>
+        <div className="sh-container">
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 18, flexWrap: "wrap", gap: 10 }}>
+            <h2 className="sh-h3" style={{ fontSize: "1.25rem", fontWeight: 800 }}>Select the category</h2>
+            <span style={{ fontSize: 12.5, fontWeight: 700, color: "#F4510B" }}>
+              Active: {activeCategory}
+            </span>
+          </div>
+
+          <div className="sh-sup-cat-grid">
+            {CATEGORIES.map((cat) => {
+              const active = activeCategory === cat.name;
+              return (
+                <button
+                  key={cat.name}
+                  type="button"
+                  onClick={() => setActiveCategory(cat.name)}
+                  className="sh-card-interactive"
+                  style={{
+                    padding: 20,
+                    textAlign: "left",
+                    cursor: "pointer",
+                    border: active ? "1.5px solid #F4510B" : "1px solid #EAE5E0",
+                    background: active ? "#FFF9F5" : "#FFFFFF",
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: 12
+                  }}
+                >
+                  <Soft3DIcon icon={cat.icon} size={20} boxSize={48} />
+                  <div>
+                    <div style={{ fontWeight: 800, fontSize: "0.96rem", color: "#172033" }}>{cat.name}</div>
+                    <div style={{ fontSize: "0.81rem", color: "#64748B", marginTop: 4, lineHeight: 1.45 }}>
+                      {cat.desc}
+                    </div>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
         </div>
       </section>
 
       {/* FAQ + TICKET FORM */}
-      <section className="sh-section">
+      <section className="sh-section" style={{ paddingTop: 42 }}>
         <div className="sh-container sh-sup-main">
-          {/* LEFT: FAQ + CONTACT DETAILS */}
-          <div>
-            <h2 className="sh-h2" style={{ fontSize: "1.6rem", marginBottom: 18 }}>
-              Frequently Asked Questions
-            </h2>
-            <div style={{ display: "grid", gap: 12 }}>
-              {filteredFaqs.length === 0 ? (
-                <div className="sh-card" style={{ padding: 20, color: "#64748B" }}>
-                  No matching help articles found. Raise a ticket on the right and we will assist you.
-                </div>
-              ) : (
-                filteredFaqs.map((item, idx) => {
-                  const open = openFaq === idx;
-                  return (
-                    <div key={item.q} className="sh-card" style={{ overflow: "hidden" }}>
-                      <button
-                        type="button"
-                        onClick={() => setOpenFaq(open ? -1 : idx)}
-                        aria-expanded={open}
-                        style={{
-                          width: "100%",
-                          padding: "16px 18px",
-                          background: "#FFFFFF",
-                          border: "none",
-                          display: "flex",
-                          justifyContent: "space-between",
-                          alignItems: "center",
-                          gap: 10,
-                          textAlign: "left",
-                          cursor: "pointer",
-                          fontFamily: "inherit",
-                          fontWeight: 700,
-                          fontSize: "0.96rem",
-                          color: "#172033"
-                        }}
-                      >
-                        <span>{item.q}</span>
-                        <LuChevronDown size={17} color="#F4510B" style={{ transform: open ? "rotate(180deg)" : "none", transition: "transform 0.2s", flexShrink: 0 }} />
-                      </button>
-                      {open && (
-                        <div style={{ padding: "0 18px 16px", color: "#64748B", fontSize: "0.9rem", lineHeight: 1.6 }}>
-                          {item.a}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })
-              )}
-            </div>
+          <Reveal>
+            <div>
+              <h2 className="sh-h2" style={{ fontSize: "1.6rem", marginBottom: 18 }}>
+                Frequently Asked Questions
+              </h2>
+              <div style={{ display: "grid", gap: 12 }}>
+                {filteredFaqs.length === 0 ? (
+                  <div className="sh-card" style={{ padding: 20, color: "#64748B" }}>
+                    No matching help articles found. Raise a ticket on the right and we will assist you.
+                  </div>
+                ) : (
+                  filteredFaqs.map((item, idx) => {
+                    const open = openFaq === idx;
+                    return (
+                      <div key={item.q} className="sh-card" style={{ overflow: "hidden" }}>
+                        <button
+                          type="button"
+                          onClick={() => setOpenFaq(open ? -1 : idx)}
+                          aria-expanded={open}
+                          style={{
+                            width: "100%",
+                            padding: "16px 18px",
+                            background: "#FFFFFF",
+                            border: "none",
+                            display: "flex",
+                            justifyContent: "space-between",
+                            alignItems: "center",
+                            gap: 10,
+                            textAlign: "left",
+                            cursor: "pointer",
+                            fontFamily: "inherit",
+                            fontWeight: 700,
+                            fontSize: "0.96rem",
+                            color: "#172033"
+                          }}
+                        >
+                          <span>{item.q}</span>
+                          <LuChevronDown
+                            size={17}
+                            color="#F4510B"
+                            style={{ transform: open ? "rotate(180deg)" : "none", transition: "transform 0.22s", flexShrink: 0 }}
+                          />
+                        </button>
+                        {open && (
+                          <div style={{ padding: "0 18px 16px", color: "#64748B", fontSize: "0.9rem", lineHeight: 1.6 }}>
+                            {item.a}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })
+                )}
+              </div>
 
-            {/* Direct Contact Info */}
-            <div className="sh-card" style={{ padding: 24, marginTop: 28, background: "#FFF9F5" }}>
-              <h3 className="sh-h3" style={{ marginBottom: 14 }}>Direct Support Contact</h3>
-              <div style={{ display: "grid", gap: 12, fontSize: "0.9rem", color: "#334155" }}>
-                <div style={{ display: "flex", gap: 10 }}><LuMapPin size={17} color="#F4510B" style={{ flexShrink: 0, marginTop: 2 }} /> <span>Office No: 301 Ashwamedh Building, Veerbhadra Nagar, Baner, Pune, Maharashtra 411045</span></div>
-                <div style={{ display: "flex", gap: 10 }}><LuPhone size={17} color="#F4510B" style={{ flexShrink: 0, marginTop: 2 }} /> <span>+44 151 528 9267 &nbsp;/&nbsp; +44 20 8144 2701</span></div>
-                <div style={{ display: "flex", gap: 10 }}><LuMail size={17} color="#F4510B" style={{ flexShrink: 0, marginTop: 2 }} /> <a href="mailto:reportsinsider@gmail.com" style={{ fontWeight: 700, color: "#F4510B", textDecoration: "none" }}>reportsinsider@gmail.com</a></div>
-                <div style={{ display: "flex", gap: 10 }}><LuClock size={17} color="#F4510B" style={{ flexShrink: 0, marginTop: 2 }} /> <span>Need implementation guides? <Link to="/documentation" style={{ color: "#F4510B", fontWeight: 700 }}>Browse Documentation</Link></span></div>
+              {/* Direct Contact Info */}
+              <div className="sh-card" style={{ padding: 24, marginTop: 28, background: "#FFF9F5" }}>
+                <h3 className="sh-h3" style={{ marginBottom: 14 }}>Direct Support Contact</h3>
+                <div style={{ display: "grid", gap: 12, fontSize: "0.9rem", color: "#334155" }}>
+                  <div style={{ display: "flex", gap: 10 }}><LuMapPin size={17} color="#F4510B" style={{ flexShrink: 0, marginTop: 2 }} /> <span>Kiwalegaon, Pune, India</span></div>
+                  <div style={{ display: "flex", gap: 10 }}><LuPhone size={17} color="#F4510B" style={{ flexShrink: 0, marginTop: 2 }} /> <span>+91 8999427831 &nbsp;|&nbsp; +91 7030727201</span></div>
+                  <div style={{ display: "flex", gap: 10 }}><LuMail size={17} color="#F4510B" style={{ flexShrink: 0, marginTop: 2 }} /> <a href="mailto:aexozoneservices@gmail.com" style={{ fontWeight: 700, color: "#F4510B", textDecoration: "none" }}>aexozoneservices@gmail.com</a></div>
+                  <div style={{ display: "flex", gap: 10 }}><LuClock size={17} color="#F4510B" style={{ flexShrink: 0, marginTop: 2 }} /> <span><a href="https://wa.me/918999427831" target="_blank" rel="noopener noreferrer" style={{ color: "#059669", fontWeight: 700, textDecoration: "none" }}>WhatsApp Chat (+91 8999427831)</a> &nbsp;·&nbsp; <Link to="/documentation" style={{ color: "#F4510B", fontWeight: 700 }}>Browse Documentation</Link></span></div>
+                </div>
               </div>
             </div>
-          </div>
+          </Reveal>
 
           {/* RIGHT: TICKET FORM */}
-          <div className="sh-card" style={{ padding: 28 }}>
-            <h2 className="sh-h2" style={{ fontSize: "1.5rem" }}>Contact Technical Support</h2>
-            <p style={{ color: "#64748B", fontSize: "0.9rem", margin: "6px 0 22px" }}>
-              Submit an issue ticket and receive a tracking reference immediately.
-            </p>
-            <form onSubmit={handleSubmit} style={{ display: "grid", gap: 16 }}>
-              <div>
-                <label className="sh-label" htmlFor="sup-comp">Company Name *</label>
-                <input id="sup-comp" className="sh-input" required value={form.companyName} onChange={(e) => setForm({ ...form, companyName: e.target.value })} placeholder="Your organization name" />
-              </div>
-              <div className="sh-two-col-form">
+          <Reveal delay={70}>
+            <div className="sh-card" style={{ padding: 28 }}>
+              <h2 className="sh-h2" style={{ fontSize: "1.5rem" }}>Contact Technical Support</h2>
+              <p style={{ color: "#64748B", fontSize: "0.9rem", margin: "6px 0 22px" }}>
+                Submit an issue ticket and receive a tracking reference immediately.
+              </p>
+              <form onSubmit={handleSubmit} style={{ display: "grid", gap: 16 }}>
                 <div>
-                  <label className="sh-label" htmlFor="sup-person">Contact Person *</label>
-                  <input id="sup-person" className="sh-input" required value={form.contactPerson} onChange={(e) => setForm({ ...form, contactPerson: e.target.value })} placeholder="Full name" />
+                  <label className="sh-label" htmlFor="sup-comp">Company Name *</label>
+                  <input id="sup-comp" className="sh-input" required value={form.companyName} onChange={(e) => setForm({ ...form, companyName: e.target.value })} placeholder="Your organization name" />
+                </div>
+                <div className="sh-two-col-form">
+                  <div>
+                    <label className="sh-label" htmlFor="sup-person">Contact Person *</label>
+                    <input id="sup-person" className="sh-input" required value={form.contactPerson} onChange={(e) => setForm({ ...form, contactPerson: e.target.value })} placeholder="Full name" />
+                  </div>
+                  <div>
+                    <label className="sh-label" htmlFor="sup-email">Work Email *</label>
+                    <input id="sup-email" type="email" className="sh-input" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="hr@company.com" />
+                  </div>
                 </div>
                 <div>
-                  <label className="sh-label" htmlFor="sup-email">Work Email *</label>
-                  <input id="sup-email" type="email" className="sh-input" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="hr@company.com" />
+                  <label className="sh-label" htmlFor="sup-issue">Issue Category</label>
+                  <select id="sup-issue" className="sh-input" value={form.issueType} onChange={(e) => setForm({ ...form, issueType: e.target.value })}>
+                    <option value="Login Issue">Login Issue</option>
+                    <option value="Attendance / Biometric">Attendance / Biometric</option>
+                    <option value="Payroll / Salary Slip">Payroll / Salary Slip</option>
+                    <option value="Subscription / Billing">Subscription / Billing</option>
+                    <option value="Technical Bug">Technical Bug</option>
+                    <option value="Other">Other</option>
+                  </select>
                 </div>
-              </div>
-              <div>
-                <label className="sh-label" htmlFor="sup-issue">Issue Category</label>
-                <select id="sup-issue" className="sh-input" value={form.issueType} onChange={(e) => setForm({ ...form, issueType: e.target.value })}>
-                  <option value="Login Issue">Login Issue</option>
-                  <option value="Attendance / Biometric">Attendance / Biometric</option>
-                  <option value="Payroll / Salary Slip">Payroll / Salary Slip</option>
-                  <option value="Subscription / Billing">Subscription / Billing</option>
-                  <option value="Technical Bug">Technical Bug</option>
-                  <option value="Other">Other</option>
-                </select>
-              </div>
-              <div>
-                <label className="sh-label" htmlFor="sup-desc">Description *</label>
-                <textarea id="sup-desc" rows={4} className="sh-input" required value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="Describe the issue clearly..." />
-              </div>
-              <button type="submit" className="sh-btn-primary" disabled={loading}>
-                <LuSend size={16} /> {loading ? "Submitting Ticket..." : "Submit Support Ticket"}
-              </button>
-            </form>
-          </div>
+                <div>
+                  <label className="sh-label" htmlFor="sup-desc">Description *</label>
+                  <textarea id="sup-desc" rows={4} className="sh-input" required value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="Describe the issue clearly..." />
+                </div>
+                <button type="submit" className="sh-btn-primary" disabled={loading}>
+                  <LuSend size={16} /> {loading ? "Submitting Ticket..." : "Submit Support Ticket"}
+                </button>
+              </form>
+            </div>
+          </Reveal>
         </div>
       </section>
 
       <style>{`
-        .sh-sup-hero {
+        .sh-sup-banner {
+          background: linear-gradient(135deg, #F4510B 0%, #FF7A32 100%);
+          border-radius: 24px;
+          padding: 36px 42px;
           display: grid;
-          grid-template-columns: 1.15fr 0.9fr;
-          gap: 36px;
+          grid-template-columns: 1.15fr 0.85fr;
+          gap: 28px;
           align-items: center;
+          overflow: hidden;
+        }
+        .sh-sup-cat-grid {
+          display: grid;
+          grid-template-columns: repeat(5, minmax(0, 1fr));
+          gap: 14px;
         }
         .sh-sup-main {
           display: grid;
@@ -339,11 +439,24 @@ const SupportHub = () => {
           border-color: #F4510B;
           box-shadow: 0 0 0 3px rgba(244, 81, 11, 0.12);
         }
+        @media (max-width: 1050px) {
+          .sh-sup-cat-grid {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+          }
+        }
         @media (max-width: 900px) {
-          .sh-sup-hero,
+          .sh-sup-banner,
           .sh-sup-main,
           .sh-two-col-form {
             grid-template-columns: 1fr;
+          }
+          .sh-sup-banner {
+            padding: 28px 22px;
+          }
+        }
+        @media (max-width: 600px) {
+          .sh-sup-cat-grid {
+            grid-template-columns: 1fr 1fr;
           }
         }
       `}</style>

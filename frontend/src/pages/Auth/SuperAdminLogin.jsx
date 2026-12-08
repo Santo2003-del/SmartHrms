@@ -121,7 +121,7 @@ const SuperAdminLogin = () => {
       </div>
 
       <style>{`
-        .page{min-height:88vh;display:flex;align-items:center;justify-content:center;background:#FFF9F5;padding:24px;font-family:var(--sh-font, 'DM Sans', sans-serif);color:#172033}
+        .page{min-height:88vh;display:flex;align-items:center;justify-content:center;background:#FFF9F5;padding:24px;font-family:var(--sh-font, 'Manrope', sans-serif);color:#172033}
         .card{
           width:100%;max-width:420px;background:#FFFFFF;
           border:1px solid #EAE5E0; border-radius:18px;

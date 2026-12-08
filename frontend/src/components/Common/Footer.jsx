@@ -20,15 +20,15 @@ const Footer = () => {
           <div className="sh-footer-contact">
             <div>
               <LuMapPin size={15} className="sh-fc-ico" />
-              <span>Office No: 301 Ashwamedh Building, Veerbhadra Nagar, Baner, Pune, Maharashtra 411045</span>
+              <span>Kiwalegaon, Pune, India</span>
             </div>
             <div>
               <LuPhone size={15} className="sh-fc-ico" />
-              <span>+44 151 528 9267 &nbsp;|&nbsp; +44 20 8144 2701</span>
+              <span>+91 8999427831 &nbsp;|&nbsp; +91 7030727201</span>
             </div>
             <div>
               <LuMail size={15} className="sh-fc-ico" />
-              <a href="mailto:reportsinsider@gmail.com">reportsinsider@gmail.com</a>
+              <a href="mailto:aexozoneservices@gmail.com">aexozoneservices@gmail.com</a>
             </div>
           </div>
         </div>
@@ -72,7 +72,7 @@ const Footer = () => {
           border-top: 1px solid #EAE5E0;
           padding: 64px 0 28px;
           color: #64748B;
-          font-family: var(--sh-font, 'DM Sans', sans-serif);
+          font-family: var(--sh-font, 'Manrope', sans-serif);
         }
         .sh-footer-grid {
           display: grid;

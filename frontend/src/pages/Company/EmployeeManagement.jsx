@@ -379,7 +379,7 @@ const EmployeeManagement = () => {
           --bg:#f8fafc; --card:#fff; --text:#0f172a; --muted:#64748b; --border:#e2e8f0;
           --primary:#2563eb; --shadow: 0 10px 30px rgba(15,23,42,.06);
         }
-        .emp-page{padding:22px 16px; background:var(--bg); min-height:100vh; font-family:Inter,system-ui,Segoe UI,Arial,sans-serif;}
+        .emp-page{padding:22px 16px; background:var(--bg); min-height:100vh; font-family: var(--sh-font, 'Manrope', sans-serif);}
         .page-header{
           display:flex; margin:0 auto 14px; max-width:1200px;
           background:var(--card); padding:16px; border-radius:16px; border:1px solid var(--border);

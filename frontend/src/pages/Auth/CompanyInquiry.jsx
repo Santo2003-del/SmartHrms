@@ -1,8 +1,9 @@
 import React, { useCallback, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "react-toastify";
-import { LuArrowRight, LuCircleCheck, LuSend } from "react-icons/lu";
+import { LuArrowRight, LuCheck, LuCircleCheck, LuLayers, LuSend, LuShieldCheck } from "react-icons/lu";
 import SeoHead from "../../components/Common/SeoHead";
+import Soft3DIcon from "../../components/Common/Soft3DIcon";
 import { submitInquiry } from "../../services/api";
 import { PartnerVisual } from "../../components/Landing/VisualShowcase";
 
@@ -80,6 +81,22 @@ const CompanyInquiry = () => {
               Request a dedicated SmartHrms organization workspace or partner with us to modernize workforce operations across attendance, payroll, and onboarding.
             </p>
             <PartnerVisual />
+
+            <div style={{ display: "grid", gap: 12, marginTop: 20 }}>
+              {[
+                { icon: LuShieldCheck, title: "Dedicated Multi-Tenant Isolation", text: "Each partner workspace receives isolated storage, roles, and SuperAdmin oversight." },
+                { icon: LuLayers, title: "AI MCP & API Ready", text: "Supports OAuth 2.1 + PKCE remote MCP tools and standardized HRMS workflows." },
+                { icon: LuCheck, title: "15-Day Free Trial Onboarding", text: "Launch risk-free and confirm offline subscription renewals seamlessly." }
+              ].map((benefit) => (
+                <div key={benefit.title} className="sh-card" style={{ padding: 16, display: "flex", gap: 14, alignItems: "center" }}>
+                  <Soft3DIcon icon={benefit.icon} size={18} boxSize={44} />
+                  <div>
+                    <div style={{ fontWeight: 700, fontSize: "0.94rem", color: "#172033" }}>{benefit.title}</div>
+                    <div style={{ fontSize: "0.84rem", color: "#64748B", marginTop: 2 }}>{benefit.text}</div>
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
 
           {/* RIGHT: FORM */}

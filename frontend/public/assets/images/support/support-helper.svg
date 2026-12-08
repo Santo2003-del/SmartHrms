@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 400" fill="none" role="img" aria-label="SmartHrms 3D Support Assistant Illustration">
+  <defs>
+    <radialGradient id="floorShadow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#7C2D12" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#7C2D12" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="sweaterGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2D3748"/>
+      <stop offset="55%" stop-color="#1A202C"/>
+      <stop offset="100%" stop-color="#0F172A"/>
+    </linearGradient>
+    <linearGradient id="pantsGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FF7A32"/>
+      <stop offset="55%" stop-color="#F4510B"/>
+      <stop offset="100%" stop-color="#C2410C"/>
+    </linearGradient>
+    <linearGradient id="skinGrad" x1="20%" y1="0%" x2="80%" y2="100%">
+      <stop offset="0%" stop-color="#FFE0C8"/>
+      <stop offset="100%" stop-color="#F1B996"/>
+    </linearGradient>
+    <linearGradient id="laptopGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="65%" stop-color="#E2E8F0"/>
+      <stop offset="100%" stop-color="#CBD5E1"/>
+    </linearGradient>
+    <linearGradient id="cubeTop" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFB084"/>
+      <stop offset="100%" stop-color="#F4510B"/>
+    </linearGradient>
+    <linearGradient id="cubeLeft" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#EA580C"/>
+      <stop offset="100%" stop-color="#9A3412"/>
+    </linearGradient>
+    <linearGradient id="cubeRight" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FF7A32"/>
+      <stop offset="100%" stop-color="#C2410C"/>
+    </linearGradient>
+    <radialGradient id="orbGrad" cx="35%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="55%" stop-color="#E2E8F0"/>
+      <stop offset="100%" stop-color="#94A3B8"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Soft 3D Contact Shadow -->
+  <ellipse cx="270" cy="356" rx="145" ry="22" fill="url(#floorShadow)"/>
+
+  <!-- Floating 3D Geometric Cube (Top Right) -->
+  <g transform="translate(382, 46) rotate(12)">
+    <polygon points="34,0 68,18 34,36 0,18" fill="url(#cubeTop)"/>
+    <polygon points="0,18 34,36 34,70 0,52" fill="url(#cubeLeft)"/>
+    <polygon points="34,36 68,18 68,52 34,70" fill="url(#cubeRight)"/>
+  </g>
+
+  <!-- Floating Dark Prism (Top Left) -->
+  <g transform="translate(88, 68) rotate(-18)">
+    <polygon points="18,0 36,10 36,30 18,40 0,30 0,10" fill="#1E293B"/>
+    <polygon points="18,0 36,10 18,20 0,10" fill="#334155"/>
+  </g>
+
+  <!-- Floating 3D Assist Orb (Right) -->
+  <g transform="translate(422, 146)">
+    <circle cx="22" cy="22" r="22" fill="url(#orbGrad)"/>
+    <ellipse cx="15" cy="18" rx="4.2" ry="2.6" fill="#172033"/>
+    <ellipse cx="29" cy="18" rx="4.2" ry="2.6" fill="#172033"/>
+    <rect x="19" y="16.8" width="6" height="2" rx="1" fill="#172033"/>
+    <path d="M16 27 Q22 31 28 27" stroke="#F4510B" stroke-width="2.4" stroke-linecap="round"/>
+  </g>
+
+  <!-- Small Floating Peach Pill (Bottom Left) -->
+  <rect x="64" y="252" width="48" height="26" rx="13" fill="#FFF1E8" opacity="0.9"/>
+  <circle cx="80" cy="265" r="5" fill="#F4510B"/>
+  <rect x="90" y="262" width="14" height="6" rx="3" fill="#FF9F68"/>
+
+  <!-- Character Legs (Crossed 3D Clay Style) -->
+  <path d="M190 296 C158 308 164 344 218 344 L290 344 C312 344 316 322 292 312 L222 288 Z" fill="url(#pantsGrad)"/>
+  <path d="M350 296 C382 308 376 344 322 344 L250 344 C228 344 224 322 248 312 L318 288 Z" fill="url(#pantsGrad)"/>
+
+  <!-- Sneakers / Shoes -->
+  <rect x="174" y="328" width="42" height="22" rx="11" fill="#0F172A"/>
+  <rect x="324" y="328" width="42" height="22" rx="11" fill="#0F172A"/>
+
+  <!-- Torso (Charcoal Matte Sweater) -->
+  <path d="M212 192 C212 164 236 150 270 150 C304 150 328 164 328 192 L336 286 C336 300 322 308 270 308 C218 308 204 300 204 286 Z" fill="url(#sweaterGrad)"/>
+
+  <!-- Arms Holding Laptop -->
+  <path d="M214 174 C172 184 154 226 172 250 C184 264 214 260 228 248 L228 220 C216 226 200 226 196 216 C192 206 204 198 222 194 Z" fill="url(#sweaterGrad)"/>
+  <path d="M326 174 C368 184 386 226 368 250 C356 264 326 260 312 248 L312 220 C324 226 340 226 344 216 C348 206 336 198 318 194 Z" fill="url(#sweaterGrad)"/>
+
+  <!-- Neck & Head -->
+  <rect x="256" y="136" width="28" height="26" rx="12" fill="url(#skinGrad)"/>
+  <rect x="242" y="84" width="56" height="62" rx="28" fill="url(#skinGrad)"/>
+
+  <!-- Hair + Cap / Style -->
+  <path d="M242 108 C240 82 260 72 280 76 C296 79 302 96 298 112 C288 102 270 100 242 108 Z" fill="#0F172A"/>
+  <path d="M250 86 C260 66 288 68 294 84 Z" fill="#F4510B"/>
+
+  <!-- Headset -->
+  <path d="M236 114 C236 74 304 74 304 114" stroke="#F4510B" stroke-width="5.5" stroke-linecap="round"/>
+  <rect x="230" y="102" width="12" height="24" rx="6" fill="#0F172A"/>
+  <rect x="298" y="102" width="12" height="24" rx="6" fill="#0F172A"/>
+
+  <!-- Calm Friendly Facial Features -->
+  <path d="M256 116 Q261 120 266 116" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M276 116 Q281 120 286 116" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M266 128 Q271 132 276 128" stroke="#C2410C" stroke-width="2.2" stroke-linecap="round"/>
+
+  <!-- Laptop Held by Character -->
+  <rect x="206" y="218" width="128" height="84" rx="10" fill="url(#laptopGrad)" stroke="#FFFFFF" stroke-width="2"/>
+  <circle cx="270" cy="260" r="10" fill="#F4510B" opacity="0.16"/>
+  <circle cx="270" cy="260" r="4.5" fill="#F4510B"/>
+  <!-- Hands on Laptop -->
+  <circle cx="204" cy="250" r="11" fill="url(#skinGrad)"/>
+  <circle cx="336" cy="250" r="11" fill="url(#skinGrad)"/>
+</svg>

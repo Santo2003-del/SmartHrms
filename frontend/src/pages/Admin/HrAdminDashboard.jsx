@@ -808,7 +808,7 @@ const HrAdminDashboard = () => {
           </div>
         </div>
         <style>{`
-          .loader-screen{min-height:100vh;display:grid;place-items:center;background:#f8fafc;padding:20px;font-family:Inter,system-ui}
+          .loader-screen{min-height:100vh;display:grid;place-items:center;background:#f8fafc;padding:20px;font-family: var(--sh-font, 'Manrope', sans-serif)}
           .loader-card{display:flex;gap:14px;align-items:center;background:#fff;border:1px solid #e5e7eb;border-radius:16px;padding:18px 20px;box-shadow:0 10px 30px rgba(0,0,0,.06)}
           .spinner{width:38px;height:38px;border-radius:50%;border:4px solid #e5e7eb;border-top-color:#ea580c;animation:spin 1s linear infinite}
           .ld-title{font-weight:950;color:#111827}

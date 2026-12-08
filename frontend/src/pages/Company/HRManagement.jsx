@@ -385,7 +385,7 @@ const HRManagement = () => {
 
       <style>{`
         :root{--bg:#f8fafc;--card:#fff;--text:#0f172a;--muted:#64748b;--border:#e2e8f0;--primary:#2563eb;--shadow:0 10px 30px rgba(15,23,42,.06)}
-        .hr-page{padding:22px 16px;background:var(--bg);min-height:100vh;font-family:Inter,system-ui,Segoe UI,Arial,sans-serif}
+        .hr-page{padding:22px 16px;background:var(--bg);min-height:100vh;font-family: var(--sh-font, 'Manrope', sans-serif)}
         .page-header{
           max-width:1200px;margin:0 auto 12px;background:var(--card);padding:16px;border-radius:16px;border:1px solid var(--border);
           box-shadow:var(--shadow);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap

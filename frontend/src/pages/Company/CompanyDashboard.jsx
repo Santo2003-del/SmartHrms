@@ -375,7 +375,7 @@ const CompanyDashboard = () => {
         <div className="muted">Loading dashboard...</div>
         {/* Inline loader style for critical path */}
         <style>{`
-          .cd-loader{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:#f8fafc;font-family:Inter,sans-serif}
+          .cd-loader{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:#f8fafc;font-family: var(--sh-font, 'Manrope', sans-serif)}
           .spinner{width:32px;height:32px;border-radius:50%;border:3px solid #e2e8f0;border-top-color:#2563eb;animation:spin 1s linear infinite}
           .muted{color:#64748b;font-weight:600;font-size:0.9rem}
           @keyframes spin{to{transform:rotate(360deg)}}

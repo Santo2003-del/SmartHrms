@@ -28,7 +28,7 @@
     box-sizing: border-box;
     background-color: var(--sa-bg);
     color: var(--sa-text-main);
-    font-family: var(--sh-font, 'DM Sans', sans-serif);
+    font-family: var(--sh-font, 'Manrope', sans-serif);
     min-height: 100vh;
 }
 

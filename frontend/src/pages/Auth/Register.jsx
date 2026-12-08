@@ -596,7 +596,7 @@ const Register = () => {
           padding: 48px 20px 64px;
           position: relative;
           overflow: hidden;
-          font-family: var(--sh-font, 'DM Sans', sans-serif);
+          font-family: var(--sh-font, 'Manrope', sans-serif);
         }
 
         .background-shapes { display: none; }

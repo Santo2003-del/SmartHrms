@@ -139,7 +139,7 @@ const EmployeeLogin = () => {
         .employee-login-page {
           min-height: 88vh; display:flex; justify-content:center; align-items:center;
           background: #FFF9F5; padding: 24px;
-          position: relative; font-family: var(--sh-font, 'DM Sans', sans-serif);
+          position: relative; font-family: var(--sh-font, 'Manrope', sans-serif);
         }
         .bg-shape { display: none; }
         .employee-card {

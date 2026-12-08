@@ -1045,7 +1045,7 @@ const EmployeeDashboard = () => {
         .smallHint{margin-top:10px;color:#64748b;font-weight:700;font-size:12px}
 
         /* ===== LOADER ===== */
-        .edash-loader{min-height:100vh;display:grid;place-items:center;gap:10px;background:#f8fafc;font-family:Inter,system-ui,sans-serif}
+        .edash-loader{min-height:100vh;display:grid;place-items:center;gap:10px;background:#f8fafc;font-family: var(--sh-font, 'Manrope', sans-serif)}
         .edash-spin{width:46px;height:46px;border-radius:50%;border:5px solid #e5e7eb;border-top-color:#10b981;animation:spin 1s linear infinite}
         .edash-loader-txt{font-weight:800;color:#334155}
 
